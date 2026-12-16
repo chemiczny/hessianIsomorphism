@@ -15,7 +15,8 @@ pickled/
 *.log
 *.profile
 canonicalOutputs.dat
-dupa.cpp
+optimized_test.cpp
+optimized_test.s
 a.out
 *.out
 
@@ -26,3 +27,7 @@ papers/
 
 # Benchmark build output
 benchmarks/build/
+
+# Packaging
+*.egg-info/
+build/

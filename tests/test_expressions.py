@@ -5,8 +5,8 @@ import io
 
 import pytest
 
-from graphParser import GraphParser
-from variable import Variable
+from hessopt.graph_parser import GraphParser
+from hessopt.variable import Variable
 
 
 @pytest.fixture
@@ -20,11 +20,11 @@ def parser():
 
 def insert(parser, expression):
     with contextlib.redirect_stdout(io.StringIO()):
-        return parser.insertExpression2Graph(expression)
+        return parser.insert_expression_to_graph(expression)
 
 
 def key(parser, expression):
-    return parser.graph.nodes[insert(parser, expression)]["canonicalKey"]
+    return parser.graph.nodes[insert(parser, expression)]["canonical_key"]
 
 
 @pytest.mark.parametrize("left, right", [
@@ -51,7 +51,7 @@ def test_different_polynomials_get_different_nodes(parser, left, right):
 
 def test_polynomial_form(parser):
     node = insert(parser, "( a + b ) * ( a + b )")
-    a, b = parser.subformFactory.node2subformId["a"], parser.subformFactory.node2subformId["b"]
+    a, b = parser.subform_factory.node_to_subform_id["a"], parser.subform_factory.node_to_subform_id["b"]
     assert parser.graph.nodes[node]["form"].subforms == {a * a: 1, a * b: 2, b * b: 1}
 
 

@@ -2,8 +2,8 @@
 
 import pytest
 
-from canonical import CanonicalForm, addForms, multiplyForms
-from nodeOptimizer import NodeOptimizer
+from hessopt.canonical import CanonicalForm, add_forms, multiply_forms
+from hessopt.node_optimizer import NodeOptimizer
 
 A, B, C, D = 2, 3, 5, 7  # atom primes
 
@@ -30,27 +30,27 @@ def log_file(tmp_path):
 def test_every_candidate_reconstructs_the_polynomial(name, log_file):
     original = form(POLYNOMIALS[name])
     optimizer = NodeOptimizer(original, log_file, {})
-    optimizer.findPotentialSolutions()
-    assert optimizer.potentialSolutions, "expected at least one factoring candidate"
+    optimizer.find_potential_solutions()
+    assert optimizer.potential_solutions, "expected at least one factoring candidate"
 
-    for candidate in optimizer.potentialSolutions:
-        quotient, divider, divisible, remainder = candidate.getForms()
-        assert multiplyForms(divider, quotient).subforms == divisible.subforms
-        assert addForms(divisible, remainder).subforms == original.subforms
+    for candidate in optimizer.potential_solutions:
+        quotient, divider, divisible, remainder = candidate.get_forms()
+        assert multiply_forms(divider, quotient).subforms == divisible.subforms
+        assert add_forms(divisible, remainder).subforms == original.subforms
 
 
 @pytest.mark.parametrize("name", POLYNOMIALS)
 def test_optimize_result_is_exact(name, log_file):
     original = form(POLYNOMIALS[name])
     result = NodeOptimizer(original, log_file, {}).optimize()
-    assert result.dividingWasPossible
-    product = multiplyForms(result.deviderForm, result.quotientForm)
-    assert product.subforms == result.divisibleForm.subforms
-    assert addForms(result.divisibleForm, result.remainderForm).subforms == original.subforms
+    assert result.dividing_was_possible
+    product = multiply_forms(result.divider_form, result.quotient_form)
+    assert product.subforms == result.divisible_form.subforms
+    assert add_forms(result.divisible_form, result.remainder_form).subforms == original.subforms
 
 
 def test_relatively_prime_terms_cannot_be_divided(log_file):
     result = NodeOptimizer(form({A: 1, B: 1, C: 1}), log_file, {}).optimize()
-    assert not result.dividingWasPossible
-    terms = sorted(tuple(f.subforms.items()) for f in result.relativelyPrimes)
+    assert not result.dividing_was_possible
+    terms = sorted(tuple(f.subforms.items()) for f in result.relatively_primes)
     assert terms == [((A, 1),), ((B, 1),), ((C, 1),)]

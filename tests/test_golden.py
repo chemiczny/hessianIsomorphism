@@ -15,7 +15,7 @@ import io
 import pytest
 
 from helpers import CASES, DATA_DIR, GOLDEN_DIR, generate_function, parse, regenerate
-from CppParser import CppParser
+from hessopt.cpp_parser import CppParser
 
 
 def check_golden(actual, golden_name, update):
@@ -43,22 +43,22 @@ def test_regenerated_cpp_matches_golden(name, tmp_path, update_golden):
 
 
 def test_merged_graph_matches_golden(update_golden):
-    """Mirror of mergeGraphPrototype.py: merge psss_AC into ppss_AC's graph and re-canonicalize."""
+    """Mirror of scripts/merge_graph_prototype.py: merge psss_AC into ppss_AC's graph and re-canonicalize."""
 
     def load(name, label):
         parser = CppParser(str(DATA_DIR / f"{name}.ey.cpp"))
         with contextlib.redirect_stdout(io.StringIO()):
             parser.parse()
         parser.function.name = label
-        parser.function.markNodesOrigin()
+        parser.function.mark_nodes_origin()
         return parser
 
     first, second = load("d2_ee_psss_AC", "A"), load("d2_ee_ppss_AC", "B")
     with contextlib.redirect_stdout(io.StringIO()):
-        first.function.mergeWithExternalGraph(second.function.graph, second.function.name)
+        first.function.merge_with_external_graph(second.function.graph, second.function.name)
         nodes = len(first.function.graph.nodes)
         while True:
-            first.function.rebuildGraph()
+            first.function.rebuild_graph()
             if len(first.function.graph.nodes) >= nodes:
                 break
             nodes = len(first.function.graph.nodes)

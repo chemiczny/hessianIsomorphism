@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 import benchmark  # benchmarks/benchmark.py, put on sys.path by conftest.py
-from CppParser import CppParser
+from hessopt.cpp_parser import CppParser
 
 TESTS_DIR = Path(__file__).resolve().parent
 DATA_DIR = TESTS_DIR / "data"
@@ -26,7 +26,7 @@ GXX = shutil.which("g++")
 
 def parse(name, freeze=FROZEN_D2):
     """Parse tests/data/<name>.ey.cpp with the standard procedure, silencing the parser output."""
-    parser = CppParser(str(DATA_DIR / f"{name}.ey.cpp"), variables2freeze=set(freeze))
+    parser = CppParser(str(DATA_DIR / f"{name}.ey.cpp"), variables_to_freeze=set(freeze))
     with contextlib.redirect_stdout(io.StringIO()):
         parser.parse()
     return parser
@@ -35,14 +35,14 @@ def parse(name, freeze=FROZEN_D2):
 def regenerate(parser, destination):
     """Write the full optimized C++ file (header + function) the way the driver scripts do."""
     with contextlib.redirect_stdout(io.StringIO()):
-        parser.rewriteCppFile(str(destination))
+        parser.rewrite_cpp_file(str(destination))
     return Path(destination).read_text()
 
 
 def generate_function(function, name):
     buffer = io.StringIO()
     with contextlib.redirect_stdout(io.StringIO()):
-        function.writeFunctionFromGraph(name, buffer)
+        function.write_function_from_graph(name, buffer)
     return buffer.getvalue()
 
 

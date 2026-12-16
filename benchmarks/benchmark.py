@@ -25,7 +25,6 @@ import argparse
 import contextlib
 import io
 import json
-import os
 import re
 import subprocess
 import sys
@@ -107,7 +106,7 @@ def classify_arguments(function):
 def output_sizes(function):
     sizes = {}
     for name in function.outputs:
-        indexes = [eval(expr, {}, dict(SIZE_T_VALUES)) for expr in function.outputIndexes[name]]
+        indexes = [eval(expr, {}, dict(SIZE_T_VALUES)) for expr in function.output_indexes[name]]
         sizes[name] = max(indexes) + 1
     return sizes
 
@@ -248,13 +247,13 @@ def compile_object(source, output, flags):
 
 
 def benchmark_file(path, args):
-    from CppParser import CppParser
+    from hessopt.cpp_parser import CppParser
 
     workdir = Path(args.workdir) / path.name.replace(".ey.cpp", "")
     workdir.mkdir(parents=True, exist_ok=True)
 
     start = time.perf_counter()
-    parser = CppParser(str(path), variables2freeze=set(args.freeze))
+    parser = CppParser(str(path), variables_to_freeze=set(args.freeze))
     with contextlib.redirect_stdout(io.StringIO()):  # the parser is very chatty
         parser.parse()
     parse_seconds = time.perf_counter() - start
@@ -265,7 +264,7 @@ def benchmark_file(path, args):
     with open(workdir / "optimized.cpp", "w") as handle:
         handle.write(HEADER)
         with contextlib.redirect_stdout(io.StringIO()):
-            function.writeFunctionFromGraph("optimized_impl", handle)
+            function.write_function_from_graph("optimized_impl", handle)
     optimized = (workdir / "optimized.cpp").read_text()
 
     function_args = classify_arguments(function)
@@ -336,9 +335,7 @@ def main():
     args.workdir = str(Path(args.workdir).resolve())
     files = [path.resolve() for path in args.files]
 
-    # The parser opens primes.pickle and writes graphParser.log relative to the cwd.
-    os.chdir(REPO_ROOT)
-    sys.path.insert(0, str(REPO_ROOT))
+    sys.path.insert(0, str(REPO_ROOT))  # works from a checkout even without `pip install -e .`
 
     results = []
     for path in files:

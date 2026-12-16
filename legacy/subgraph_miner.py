@@ -10,7 +10,7 @@ from glob import glob
 from os import path
 from os import mkdir
 
-from CppParser import CppParser
+from hessopt.cpp_parser import CppParser
 
 class SubgraphMiner:
     def __init__(self, minSup, sourceDir, graphDir, frequentSubgraphDir, logFile):

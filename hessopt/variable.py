@@ -6,7 +6,8 @@ Created on Mon May 20 10:36:38 2019
 @author: michal
 """
 
+
 class Variable:
-    def __init__(self, name, varType):
+    def __init__(self, name, var_type):
         self.name = name
-        self.type = varType
+        self.type = var_type

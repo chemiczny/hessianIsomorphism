@@ -51,18 +51,32 @@ Driver scripts are hard-coded with no CLI. Edit the paths inside them, then run 
   optimized, under several compiler-flag scenarios. See `benchmarks/README.md` for usage, the
   rationale for the scenarios (how niedoida compiles each kit) and recorded results.
 
-### Verifying a change
+### Verifying a change (tests)
 
-There are no unit tests. To check correctness end to end:
-1. `writeTest("dupa.cpp", varValues, "prediction")` emits C++ with the **original** function (copied
-   verbatim) and the **regenerated** one renamed to `dupa`, plus a `main` that compares every output
-   element (relative tolerance 1e-6, skipping |ref| < 1e-8).
-2. `g++ dupa.cpp && ./a.out` → expect `Tests failed: 0`.
+```bash
+.venv/bin/pip install -r requirements-dev.txt   # pytest
+.venv/bin/pytest                                # ~40 s, needs g++ for test_numerical.py
+```
 
-`varValues` must give every input argument a value, and no variable name may be a substring of another
-(the index expressions are evaluated with `str.replace` + `eval`). The standard d2_ee `varValues`
-dict is copy-pasted across scripts. `"performance"` mode times 1M calls of each instead.
-`compileReference.sh` links against `automateusz_lib_reference/` (`libgto_d2_kit.a` + headers).
+- `tests/data/`: small inputs (uncompressed, independent of the archives): d2_ee, d2_ne, d1 kinetic/ne/
+  overlap/ee, and `synthetic_expressions.ey.cpp` with hand-written tricky expressions.
+- `test_golden.py`: the regenerated C++ for every input, and for a two-function merge, must be
+  **byte-identical** to `tests/golden/`. This is the guard for refactoring. Output is deterministic
+  (checked under several `PYTHONHASHSEED`s). If a change is *meant* to alter the generated code, first
+  make sure `test_numerical.py` passes, then run `pytest tests/test_golden.py --update-golden` and
+  review the golden diff.
+- `test_numerical.py`: compiles the original and the regenerated function with g++ (reusing
+  `benchmarks/benchmark.py`'s driver) and compares every output at 64 random points. This stays valid
+  when the optimizer legitimately changes its output.
+- `test_canonical.py`, `test_expressions.py`, `test_node_optimizer.py`: unit tests for form arithmetic
+  and keys (including the exact md5 key value), CSE on expressions, and the algebraic exactness of the
+  factoring candidates (W = R + V·U).
+- Known parser limitations are encoded as strict `xfail`s. Automateusz never emits these forms:
+  unary minus before a *variable* after `*` or `/` (`a * - b`; the literal `* -2` works), and an
+  identically zero difference of two equal nodes.
+
+`writeTest()` (the old way) emits a single test file comparing the original with the regenerated
+function at one point; the tests above supersede it.
 
 ## Input format (fragile, line-based parser in `GraphParser.readBody`)
 

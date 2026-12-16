@@ -1,0 +1,92 @@
+"""Expression parsing and CSE: equal polynomials must map to the same graph node."""
+
+import contextlib
+import io
+
+import pytest
+
+from graphParser import GraphParser
+from variable import Variable
+
+
+@pytest.fixture
+def parser():
+    graph_parser = GraphParser()
+    for name in "abcde":
+        graph_parser.inputs[name] = Variable(name, "const double")
+    graph_parser.inputs["bs"] = Variable("bs", "const double* const")
+    return graph_parser
+
+
+def insert(parser, expression):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return parser.insertExpression2Graph(expression)
+
+
+def key(parser, expression):
+    return parser.graph.nodes[insert(parser, expression)]["canonicalKey"]
+
+
+@pytest.mark.parametrize("left, right", [
+    ("a * b", "b * a"),
+    ("( a + b ) * ( a + b )", "a * a + 2 * a * b + b * b"),
+    ("a - b", "- b + a"),
+    ("a - ( b - c )", "a - b + c"),
+    ("a - - b", "a + b"),
+    ("( a + b ) * c", "c * a + b * c"),
+    ("2 * a * b", "a * b + b * a"),
+])
+def test_equal_polynomials_share_a_node(parser, left, right):
+    assert insert(parser, left) == insert(parser, right)
+
+
+@pytest.mark.parametrize("left, right", [
+    ("a * b", "a + b"),
+    ("a - b", "b - a"),
+    ("a * a", "a * b"),
+])
+def test_different_polynomials_get_different_nodes(parser, left, right):
+    assert key(parser, left) != key(parser, right)
+
+
+def test_polynomial_form(parser):
+    node = insert(parser, "( a + b ) * ( a + b )")
+    a, b = parser.subformFactory.node2subformId["a"], parser.subformFactory.node2subformId["b"]
+    assert parser.graph.nodes[node]["form"].subforms == {a * a: 1, a * b: 2, b * b: 1}
+
+
+@pytest.mark.parametrize("expression", [
+    "std::pow(a, 2)",
+    "std::exp( - ( std::pow(a - b, 2) * c)  / ( a + c) )",
+    "std::sqrt(Pi) * bs[0] / bs[1]",
+    "1 / b",
+])
+def test_non_polynomial_results_are_new_atoms(parser, expression):
+    # pow/exp/sqrt/division results are opaque: a single monomial with coefficient 1
+    form = parser.graph.nodes[insert(parser, expression)]["form"].subforms
+    assert list(form.values()) == [1]
+
+
+def test_identical_non_polynomial_expressions_are_shared(parser):
+    assert insert(parser, "std::exp( a * b )") == insert(parser, "std::exp( b * a )")
+
+
+def test_unary_minus_at_start(parser):
+    node = insert(parser, " - a / b")
+    assert list(parser.graph.nodes[node]["form"].subforms.values()) == [-1]
+
+
+@pytest.mark.xfail(reason="known parser limitation: unary minus before a variable after * or /; "
+                          "never emitted by automateusz (only '* -2' literals, which work)",
+                   strict=True)
+@pytest.mark.parametrize("expression", ["a / - b", "a * - b", "( a - b ) * - c"])
+def test_unary_minus_after_operator(parser, expression):
+    insert(parser, expression)
+
+
+@pytest.mark.xfail(reason="known parser limitation: a difference whose operands are the same node "
+                          "(identically zero) raises 'Zero or one value node!'; automateusz never "
+                          "emits such expressions",
+                   raises=Exception, strict=True)
+def test_identically_zero_difference(parser):
+    insert(parser, "( a + b ) * ( a + b ) - ( a * a + 2 * a * b + b * b )")

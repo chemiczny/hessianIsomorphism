@@ -1,0 +1,33 @@
+#include <cmath>
+namespace {
+    const double Pi = M_PI;
+}
+void synthetic_expressions(
+const double ae , 
+const double be , 
+const double ce , 
+const double* const bs , 
+double* const out ) 
+{
+    double cnst0 = -1;
+    double cnst2 = ae*be;
+    double cnst3 = ae+be;
+    double cnst9 = be-ce;
+    double C1 = cnst2+cnst2;
+    double C3 = cnst3*cnst3;
+    double C5 =  ( std::pow(ae , 2) ) - ( std::pow(be , cnst0) ) ;
+    double cnst26 = C1*C3;
+    out[0] = C1+C3;
+    out[1] = C3-C1;
+    double cnst27 = 1/C3;
+    double C4 = - ( ae* ( 1/be )  ) ;
+    out[4] =  (  ( 0.5*ae ) - ( 1.5*be )  ) + ( ae-cnst9 ) ;
+    out[7] +=  ( C3*C3 ) -cnst26;
+    out[2] = C4*C5;
+    out[6] =  (  ( - ( C1* ( 1/ce )  )  ) * ( 1/ ( 2*ce )  )  ) - ( C1*cnst27 ) ;
+    double C6 = std::exp( ( - (  (  ( std::pow( ( ae-be )  , 2) ) *ce ) * ( 1/ ( ae+ce )  )  )  ) );
+    out[3] = C6* (  (  ( std::sqrt(Pi) ) * ( bs[0] )  ) * ( 1/ ( bs[1] )  )  ) ;
+    const double C11 =  (  (  (  (  ( cnst26*cnst0 ) *2 ) *ce ) *C4 ) * ( 1/2.0 )  ) +C5;
+    out[8] += C11;
+    out[5] =  ( - (  (  (  ( 2*ae ) *cnst9 ) *C6 ) *cnst27 )  ) +C11;
+}

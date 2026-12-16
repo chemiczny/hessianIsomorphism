@@ -72,10 +72,14 @@ namespace { const double Pi = M_PI; }
 
 def extract_function(source_text, function_name, new_name):
     """Return the original function definition, renamed, as it appears in the source."""
-    lines = source_text.split("\n")
-    start = next(i for i, line in enumerate(lines) if "void" in line)
-    end = next(i for i in range(start, len(lines)) if lines[i].startswith("}"))
-    text = "\n".join(lines[start:end + 1])
+    start = source_text.index("void " + function_name)
+    depth, position = 0, source_text.index("{", start)
+    # match braces: some generators indent the whole function, so "}" is not at column 0
+    for position in range(position, len(source_text)):
+        depth += {"{": 1, "}": -1}.get(source_text[position], 0)
+        if depth == 0:
+            break
+    text = source_text[start:position + 1]
     return text.replace("void " + function_name, "void " + new_name, 1) + "\n"
 
 
@@ -184,7 +188,8 @@ static void check(double ref, double opt, double scale) {{
 }}
 
 int main(int argc, char** argv) {{
-    const int points = argc > 1 ? std::atoi(argv[1]) : M;
+    const int points = std::min(argc > 1 ? std::atoi(argv[1]) : M, M);
+    const bool timing = argc > 2 ? std::atoi(argv[2]) != 0 : true;
     std::mt19937_64 gen(7);
     std::uniform_real_distribution<double> positive(0.2, 3.0), coordinate(-2.0, 2.0), boys(0.05, 1.5);
     for (int t = 0; t < M; ++t) {{
@@ -204,6 +209,10 @@ int main(int argc, char** argv) {{
     std::printf("{{\\"points\\": %d, \\"compared\\": %ld, \\"near_zero\\": %ld, \\"failures\\": %ld, "
                 "\\"max_rel\\": %.3e, \\"max_abs_scaled\\": %.3e", points, compared, near_zero, failures,
                 max_rel, max_abs_scaled);
+    if (!timing) {{
+        std::printf(", \\"sink\\": 0}}\\n");
+        return 0;
+    }}
 
     double sink = 0.0;
     for (int variant = 0; variant < 2; ++variant) {{

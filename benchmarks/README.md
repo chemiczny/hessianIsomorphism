@@ -67,3 +67,54 @@ Conclusions:
 - **d1 gradients (kinetic, ne, overlap): no gain** at `-O3 -ffast-math`. The compiler already does
   the equivalent work on such small functions. The optimizer also *increases* the number of
   multiplications there while removing divisions.
+
+## Comparison with `sympy.cse` (`compare_sympy.py`)
+
+`compare_sympy.py` puts hessopt next to a generic baseline. Each function body is turned into SymPy
+expressions (definitions substituted, not expanded). `sympy.cse` then runs over all outputs at once,
+and C code is generated with small integer powers expanded into multiplications. Requires
+`pip install -e ".[compare]"`.
+
+Results (2026-12-16, same machine; times are µs per call; 0 failures for both everywhere, max relative
+error ≤ 6e-10):
+
+| Input | Flags | Original | **hessopt** | sympy.cse |
+|---|---|---|---|---|
+| `d2_ee_ppps_AA` | `-O0 -ffast-math` | 7.3 | **2.25** | 2.94 |
+| | `-O2` | 4.8 | **1.75** | 2.30 |
+| | `-O3 -ffast-math` | 2.18 | **1.50** | 2.3 |
+| `d2_ee_pppp_AA` | `-O0 -ffast-math` | 17.2 | **5.81** | 7.72 |
+| | `-O2` | 9.7 | **4.59** | 6.33 |
+| | `-O3 -ffast-math` | 7.3 | **4.40** | 6.72 |
+
+| `d2_ee_pppp_AA` | `*` | `/` | compile `-O3 -ffast-math` |
+|---|---|---|---|
+| original | 17279 | 1363 | 41 s |
+| hessopt | **10180** | **12** | **19 s** |
+| sympy.cse | 15651 | 36 | 42 s |
+
+What this shows:
+
+- **On the two larger files, hessopt is 1.3–1.5× faster than `sympy.cse`.** At `-O3 -ffast-math`, `sympy.cse` adds nothing over
+  the compiler alone, while hessopt still gives 1.45–1.65×.
+- **The difference is mostly in multiplications.** `sympy.cse` only matches identical subtrees; it does
+  not normalize polynomials, so it misses equal polynomials written differently. It removes divisions
+  well too (`x/y` becomes `x*y**-1`).
+- **hessopt output compiles about 2× faster;** the `sympy.cse` output compiles as slowly as the original.
+
+**Small functions are a different story** (µs per call; the faster of hessopt and sympy.cse in bold):
+
+| Input | `-O0 -ffast-math` orig / hessopt / sympy | `-O2` | `-O3 -ffast-math` |
+|---|---|---|---|
+| `d2_ee_ssss_AA` (5 KB) | 1.04 / 0.49 / **0.25** | 0.16 / 0.11 / **0.09** | 0.10 / 0.10 / **0.09** |
+| `d2_ee_psss_AA` (18 KB) | 3.20 / 0.65 / **0.44** | 0.90 / 0.24 / 0.24 | 0.21 / **0.19** / 0.21 |
+| `d2_ee_psss_AC` (18 KB) | 1.88 / 0.69 / **0.36** | 0.96 / 0.25 / 0.25 | 0.20 / 0.25 / 0.24 |
+| `d2_ee_ppss_AC` (66 KB) | 3.29 / 1.19 / **1.04** | 1.95 / **0.73** / 0.74 | 0.82 / **0.67** / 0.75 |
+
+On these, `sympy.cse` wins at `-O0` and the two tie at `-O2`/`-O3`. A likely cause (unverified):
+hessopt keeps ~15 `std::pow` calls, which are real libm calls at `-O0`, while the SymPy code generator
+expands small integer powers into multiplications. hessopt's advantage appears only on the larger
+functions (≥ ~200 KB), where polynomial normalization finds much more sharing.
+
+Caveat: `sympy.cse` is the weak baseline. The strong one for this kind of expression is FORM's
+`Optimize` (Horner schemes + CSE with Monte Carlo tree search), which has not been compared yet.

@@ -83,6 +83,8 @@ optimized, under several compiler-flag scenarios. See `benchmarks/README.md` for
 for the scenarios (how niedoida compiles each kit) and recorded results. In short: d2 Hessians are
 ~3× faster in niedoida's real build (`#pragma GCC optimize("O0")`); the small d1 gradients
 (`-O3 -ffast-math`) gain nothing.
+`benchmarks/compare_sympy.py` compares against `sympy.cse` (extra `[compare]`). on large d2 files hessopt is
+1.3–1.5× faster than the `sympy.cse` output (small files: sympy wins at -O0, tie otherwise); FORM `Optimize`, the strong baseline, has not been compared yet.
 
 ### Verifying a change (tests)
 

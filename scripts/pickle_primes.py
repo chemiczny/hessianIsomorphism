@@ -7,7 +7,7 @@ Created on Fri Jan 31 14:19:26 2020
 """
 import pickle
 
-prime_file = open("P-1000000.txt",'r')
+prime_file = open("P-1000000.txt", 'r')
 primes = []
 line = prime_file.readline()
 while line:

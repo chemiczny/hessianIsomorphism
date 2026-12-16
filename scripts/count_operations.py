@@ -14,7 +14,7 @@ cpp_f = open("optimized_test.cpp", 'r')
 
 line = cpp_f.readline()
 
-while line and not "void" in line:
+while line and "void" not in line:
     line = cpp_f.readline()
 
 key = line.strip()
@@ -23,14 +23,14 @@ operators = defaultdict(int)
 
 line = cpp_f.readline()
 line_no = 0
-while line and not "void" in line:
+while line and "void" not in line:
     line = cpp_f.readline()
-    
+
     plus_no = line.count("+")
     minus_no = line.count("-")
     mult_no = line.count("*")
     dev_no = line.count("/")
-    
+
     operators["+"] += plus_no
     operators["-"] += minus_no
     operators["*"] += mult_no
@@ -40,8 +40,8 @@ while line and not "void" in line:
     operators["exp"] += line.count("exp")
 #    operators["double"] +=  line.count("double")
     line_no += 1
-    
-#print(key, line_no)
+
+# print(key, line_no)
 
 functions_to_operations[key] = operators
 
@@ -51,14 +51,14 @@ operators = defaultdict(int)
 
 line = cpp_f.readline()
 line_no = 0
-while not "main" in line:
+while "main" not in line:
     line = cpp_f.readline()
-    
+
     plus_no = line.count("+")
     minus_no = line.count("-")
     mult_no = line.count("*")
     dev_no = line.count("/")
-    
+
     operators["+"] += plus_no
     operators["-"] += minus_no
     operators["*"] += mult_no
@@ -68,7 +68,7 @@ while not "main" in line:
     operators["exp"] += line.count("exp")
 #    operators["double"] +=  line.count("double")
     line_no += 1
-#print(key, line_no)
+# print(key, line_no)
 
 functions_to_operations[key] = operators
 cpp_f.close()
@@ -79,5 +79,5 @@ for func in functions_to_operations:
     total = 0
     for key in functions_to_operations[func]:
         total += functions_to_operations[func][key]
-        
+
     print("total: ", total)

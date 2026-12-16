@@ -16,11 +16,10 @@ parsed_dir = "overlapGradientParsedForm"
 
 if not isdir(parsed_dir):
     makedirs(parsed_dir)
-    
+
 for automateusz_file in automateusz_files:
-    new_file = join( parsed_dir, basename(automateusz_file)  )
-    
-    cpp_parser = CppParser( automateusz_file )
+    new_file = join(parsed_dir, basename(automateusz_file))
+
+    cpp_parser = CppParser(automateusz_file)
     cpp_parser.parse()
     cpp_parser.rewrite_cpp_file(new_file)
-    

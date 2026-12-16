@@ -3,7 +3,7 @@
 import pytest
 
 from hessopt.canonical import (CanonicalForm, CanonicalSubformFactory, add_forms, multiply_forms,
-                       reverse_form_sign, subtract_forms)
+                               reverse_form_sign, subtract_forms)
 
 A, B, C = 2, 3, 5  # atom primes
 

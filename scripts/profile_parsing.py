@@ -23,7 +23,7 @@ frozen_variables = set([ "xAB", "yAB", "zAB", "xCD", "yCD", "zCD", "xP" , "yP", 
 #frozen_variables = set([ "xAB", "yAB", "zAB", "xCD", "yCD", "zCD" ])
 cpp_parser = CppParser(test_file, variables_to_freeze=frozen_variables)
 cpp_parser.parse()
-cpp_parser.write_test("dupa.cpp", var_values, test_case="prediction")
+cpp_parser.write_test("optimized_test.cpp", var_values, test_case="prediction")
 
 pr.disable()
 s = io.StringIO()

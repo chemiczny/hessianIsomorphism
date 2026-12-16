@@ -7,7 +7,7 @@ Created on Mon Nov 25 15:18:34 2019
 """
 from collections import defaultdict
 
-asm_to_analyse = "dupa.s"
+asm_to_analyse = "optimized_test.s"
 
 asm = open(asm_to_analyse, 'r')
 

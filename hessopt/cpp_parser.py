@@ -143,6 +143,7 @@ class CppParser:
                 return
         
         new_function = self.function
+        optimized_name = new_function.name + "_optimized"
         
         test_file = open(test_filename ,'w')
         
@@ -166,7 +167,7 @@ class CppParser:
         test_file.write(line)
         cpp_f.close()
         
-        new_function.write_function_from_graph( "dupa" , test_file )
+        new_function.write_function_from_graph( optimized_name , test_file )
 #        new_function.histogram_of_levels("+")
 #        new_function.histogram_of_levels("*")
 #        new_function.histogram_of_levels("/")
@@ -220,7 +221,7 @@ class CppParser:
         if test_case == "prediction":
             
             test_file.write("\t"+new_function.name+"("+" , ".join(reference_arguments_list)+" );\n")
-            test_file.write("\tdupa( "+ " , ".join(test_arguments_list) +" );\n\n")
+            test_file.write("\t"+optimized_name+"( "+ " , ".join(test_arguments_list) +" );\n\n")
             
             test_file.write("\tint testsFailed = 0;\n")
             test_file.write("\tint testsExecuted = 0;\n")
@@ -267,7 +268,7 @@ class CppParser:
             const clock_t old_time = clock() - begin_old_time;
             const clock_t begin_new_time = clock();
             for( int i = 0; i < 1000000 ; i ++ )\n""")
-            test_file.write("     dupa( "+ " , ".join(test_arguments_list) +" );\n")
+            test_file.write("     "+optimized_name+"( "+ " , ".join(test_arguments_list) +" );\n")
             test_file.write("""
             const clock_t new_time = clock() - begin_new_time;
             std::cout<<"stary czas: "<<old_time<<std::endl;
@@ -343,8 +344,8 @@ if __name__ == "__main__":
     
 #    var_values  = { "ae" : 1.1, "xAB" : 1.1, "yAB" : 3.3, "zAB" : 1.6, "be" : 1.7,
 #                  "cc" : 1.3, "matrix_size" : 3, "Ai" : 0, "Bi" : 1}
-    cpp_parser.write_test("dupa.cpp", var_values, test_case="prediction")
-#    cpp_parser.write_test("dupa.cpp", test_case="performance")
+    cpp_parser.write_test("optimized_test.cpp", var_values, test_case="prediction")
+#    cpp_parser.write_test("optimized_test.cpp", test_case="performance")
     
     
     

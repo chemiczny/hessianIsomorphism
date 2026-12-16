@@ -32,7 +32,7 @@ file_a = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_psss_AC.e
 file_b = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_ppss_AC.ey.cpp"
 #file_b = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_psss_ACrenamed.ey.cpp"
 
-result_file = join( parsed_dir, "fatality.cpp" )
+result_file = join( parsed_dir, "merged.cpp" )
 
 cpp_parser_a = CppParser( file_a )
 cpp_parser_a.parse()
@@ -74,7 +74,7 @@ print("uzbiezniono po ", iters)
 cpp_parser_a.function.analyse_origin()
 
 #mergedCpp = open(join(parsed_dir, "test.cpp"), 'w')
-#mergedCpp = open("dupa.cpp", 'w')
+#merged_cpp = open("optimized_test.cpp", 'w')
 #cpp_parser_a.function.write_function_from_graph("test", mergedCpp)
 #mergedCpp.close()
 var_values  = { "ae" : 1.1, "xA" : 1.1, "yA" : 3.3, "zA" : 1.6, "be" : 1.7,
@@ -82,7 +82,7 @@ var_values  = { "ae" : 1.1, "xA" : 1.1, "yA" : 3.3, "zA" : 1.6, "be" : 1.7,
                   "yC" : 1.8, "zC" : 1.2, "de" : 1.3, "xD" : -1.1, "yD" : 1.9, 
                   "zD" : 1.3, "bs" : "{ 0.7, 1.3, 1.5, 1.1, 0.8, 0.2, 0.15, 0.12, 0.1, 0.05}" }
 cpp_parser_a.function.name  = orig_name
-cpp_parser_a.write_test("dupa.cpp", var_values, test_case="prediction")
+cpp_parser_a.write_test("optimized_test.cpp", var_values, test_case="prediction")
 
 print("klucze A", len(keys_a), form_no_a)
 print("klucze B", len(keys_b), form_no_b)

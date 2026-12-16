@@ -1267,7 +1267,6 @@ class GraphParser:
 #                    for s in siblings:
 #                        print( self.graph.nodes[s]["form"].subforms )
 #                    
-#                    raise Exception("no i chuj")
                 
                 kind = external_graph.nodes[node]["kind"]
                 self.graph.nodes[new_node]["kind"] =  kind

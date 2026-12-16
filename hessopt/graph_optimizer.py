@@ -629,7 +629,6 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
 #            if len(reduced_key_to_node_to_poly[key]) > 10:
 #                print(key)
             
-#        print("lo kurwa")
 #        print(stats)
         
         queue = []
@@ -1126,7 +1125,7 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
             graph = nx.subgraph(self.graph, cycles_list[0])
             layout = nx.spring_layout(graph)
             nx.draw_networkx(graph, layout)
-            raise Exception("cykl kurwa")
+            raise Exception("Cycle detected in graph")
         
     
     def greedy_expand_sum(self, node):
@@ -1182,13 +1181,13 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
 #            self.check_for_cycles("dodanie podzielnego wielomianu")
             if not present_in_graph:
                 quotient_node, quotient_present_in_graph = self.insert_new_operator_bottom_up("unk_rest", divisible_node, quotient_form )
-#                self.check_for_cycles("kurwa 1")
+#                self.check_for_cycles("expand step 1")
                 
                 if not quotient_present_in_graph:
                     self.greedy_expand_sum(quotient_node)
                     
                 divider_node, divider_present_in_graph = self.insert_new_operator_bottom_up("unk_rest", divisible_node, divider_form )
-#                self.check_for_cycles("kurwa 2")
+#                self.check_for_cycles("expand step 2")
                 if not divider_present_in_graph:
                     self.greedy_expand_sum(divider_node)
                 
@@ -1196,12 +1195,12 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
             self.graph.nodes[node]["operator"] = "*"
             
             quotient_node, quotient_present_in_graph = self.insert_new_operator_bottom_up("unk_no_rest", node, quotient_form)
-#            self.check_for_cycles("kurwa 3")
+#            self.check_for_cycles("expand step 3")
             if not quotient_present_in_graph:
                 self.greedy_expand_sum(quotient_node)
                 
             divider_node, divider_present_in_graph = self.insert_new_operator_bottom_up("unk_no_rest", node, divider_form )
-#            self.check_for_cycles("kurwa 4", divider_form)
+#            self.check_for_cycles("expand step 4", divider_form)
             
             if not divider_present_in_graph:
                 self.greedy_expand_sum(divider_node)
@@ -1239,13 +1238,13 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
 #            self.check_for_cycles("dodanie podzielnego wielomianu")
             if not present_in_graph:
                 quotient_node, quotient_present_in_graph = self.insert_new_operator_bottom_up("unk_rest", divisible_node, quotient_form )
-#                self.check_for_cycles("kurwa 1")
+#                self.check_for_cycles("expand step 1")
                 
                 if not quotient_present_in_graph:
                     self.nodes_to_expand.add( quotient_node )
                     
                 divider_node, divider_present_in_graph = self.insert_new_operator_bottom_up("unk_rest", divisible_node, divider_form )
-#                self.check_for_cycles("kurwa 2")
+#                self.check_for_cycles("expand step 2")
                 if not divider_present_in_graph:
                     self.nodes_to_expand.add( divider_node )
                 
@@ -1253,13 +1252,13 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
             self.graph.nodes[node]["operator"] = "*"
             
             quotient_node, quotient_present_in_graph = self.insert_new_operator_bottom_up("unk_no_rest", node, quotient_form)
-#            self.check_for_cycles("kurwa 3")
+#            self.check_for_cycles("expand step 3")
             if not quotient_present_in_graph:
                 self.nodes_to_expand.add(quotient_node)
 #                self.greedy_expand_sum(quotient_node)
                 
             divider_node, divider_present_in_graph = self.insert_new_operator_bottom_up("unk_no_rest", node, divider_form )
-#            self.check_for_cycles("kurwa 4", divider_form)
+#            self.check_for_cycles("expand step 4", divider_form)
             
             if not divider_present_in_graph:
                 self.nodes_to_expand.add(divider_node)
@@ -1487,9 +1486,9 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
         
         mult_nodes = []
         
-        broken_by_successors = 0
-        broken_by_operator = 0
-        total_wtf = 0
+        skipped_by_successors = 0
+        skipped_by_operator = 0
+        products_of_products = 0
         
         for node in sorted_nodes:
             if not "operator" in self.graph.nodes[node]:
@@ -1513,15 +1512,15 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
                 #TODO uwzglednic tez odejmowanie
                 
                 if pred_operator == "*":
-                    total_wtf += 1
+                    products_of_products += 1
                 
                 if pred_operator != "+":
-                    broken_by_operator +=1
+                    skipped_by_operator +=1
                     continue
                 
                 successors_no = len(list(self.graph.successors( pred)))
                 if successors_no != 1:
-                    broken_by_successors += 1
+                    skipped_by_successors += 1
                     continue
                 
                 
@@ -1539,7 +1538,7 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
                 
             if  len(multi_stack) < 2:
                 continue
-            print("no kurwa")
+            print("Expanding product of sums")
             for pred in predecessors:
                 self.graph.remove_node(pred)
             
@@ -1570,9 +1569,9 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
             break
 #                        
 #            
-        print("Zjebne orzez operatory: ", broken_by_operator)
-        print("Zjebane przez nastepcw: ", broken_by_successors)
-        print("Total wtf: ", total_wtf)
+        print("Skipped (predecessor is not a sum): ", skipped_by_operator)
+        print("Skipped (predecessor has other successors): ", skipped_by_successors)
+        print("Products of products: ", products_of_products)
         
 
         

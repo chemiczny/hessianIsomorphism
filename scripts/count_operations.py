@@ -9,7 +9,7 @@ from collections import defaultdict
 
 functions_to_operations = {}
 
-cpp_f = open("dupa.cpp", 'r')
+cpp_f = open("optimized_test.cpp", 'r')
 
 
 line = cpp_f.readline()

@@ -118,3 +118,54 @@ functions (≥ ~200 KB), where polynomial normalization finds much more sharing.
 
 Caveat: `sympy.cse` is the weak baseline. The strong one for this kind of expression is FORM's
 `Optimize` (Horner schemes + CSE with Monte Carlo tree search), which has not been compared yet.
+
+## Comparison with FORM `#optimize` (`compare_form.py`)
+
+[FORM](https://github.com/vermaseren/form)'s code optimizer (multivariate Horner schemes + CSE;
+`O3` = Monte Carlo tree search, `O4` = stochastic local search) is the tool physicists use for huge
+expressions. FORM is not a Python dependency: download a release binary and pass `--form PATH`.
+
+How the input is handed to FORM is described in the script's docstring. In short:
+- FORM gets the same frozen variables as hessopt.
+- exp/sqrt/division become atoms, whose arguments are optimized level by level.
+- All outputs are optimized jointly with bracket markers.
+- **FORM expands every polynomial it is given**, which is how it works.
+
+Results (2026-12-17, FORM 5.0.2; times are µs per call, fastest optimized variant in bold, 0 failures
+everywhere):
+
+`d2_ee_ppss_AC` (66 KB), generation time hessopt 0.8 s, FORM O1 0.7 s, O2 127 s, O4 232 s
+(O3 took 284 s in a development run and produced the worst code of O2–O4):
+
+| variant | `*` | `+` | `-` | `-O0 -ffast-math` | `-O2` | `-O3 -ffast-math` |
+|---|---|---|---|---|---|---|
+| original | 2409 | 795 | 326 | 3.28 | 2.08 | 0.73 |
+| **hessopt** | 1903 | 696 | 185 | **1.35** | **0.75** | **0.68** |
+| FORM O1 | 5097 | 3395 | 14 | 4.41 | 2.01 | 1.85 |
+| FORM O2 | 2003 | 1069 | 1163 | 2.34 | 1.12 | 0.99 |
+| FORM O4 | **1737** | 973 | 799 | 2.11 | 0.91 | 0.88 |
+
+`d2_ee_ppps_AA` (213 KB), FORM O1 only (O2 would take an estimated ~12 h, see below):
+
+| variant | `*` | `-O0 -ffast-math` | `-O2` | `-O3 -ffast-math` |
+|---|---|---|---|---|
+| original | 6884 | 6.92 | 4.45 | 1.97 |
+| **hessopt** | 4002 | **2.24** | **1.69** | **1.46** |
+| FORM O1 | 21692 | 19.2 | 8.78 | 7.98 |
+
+What this shows:
+
+- **hessopt beats FORM on medium and large functions at every flag set**, and on `ppss_AC` even
+  `sympy.cse` beats FORM. The best FORM level (O4) finds *fewer* multiplications than hessopt, but
+  about twice as many additions and subtractions, and it runs 1.2–1.6× slower.
+- **The cause is expansion.** The automateusz output is a compact, partly factored expression tree.
+  FORM expands it into monomials and rebuilds structure with a Horner scheme, which recovers only part
+  of it. `sympy.cse` keeps the tree and only extracts repeats. hessopt expands only to compare forms
+  (canonical keys) and emits code from the compact structure.
+- **FORM doesn't scale on these inputs.** The greedy step of O2–O4 grows roughly cubically with
+  the size of the expression: 0.4 s at 16 KB of FORM input, 146 s at 110 KB, and an estimated ~12 h
+  at 732 KB (`ppps_AA`). O1 is fast, but its code is worse than the original.
+- **On small functions (≤ 18 KB) FORM O2 is competitive** and often the fastest, e.g. `ssss_AA` at
+  `-O0`: 0.19 µs vs hessopt 0.49 µs.
+- Not tried: a setup that keeps every intermediate variable as a symbol (no expansion), which might
+  suit FORM better. This is "FORM used reasonably", not "FORM tuned by an expert".

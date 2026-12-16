@@ -248,7 +248,7 @@ def compile_object(source, output, flags):
 
 
 def benchmark_file(path, args):
-    from CppParser import CppParser
+    from hessopt.cpp_parser import CppParser
 
     workdir = Path(args.workdir) / path.name.replace(".ey.cpp", "")
     workdir.mkdir(parents=True, exist_ok=True)
@@ -336,9 +336,7 @@ def main():
     args.workdir = str(Path(args.workdir).resolve())
     files = [path.resolve() for path in args.files]
 
-    # The parser opens primes.pickle and writes graphParser.log relative to the cwd.
-    os.chdir(REPO_ROOT)
-    sys.path.insert(0, str(REPO_ROOT))
+    sys.path.insert(0, str(REPO_ROOT))  # works from a checkout even without `pip install -e .`
 
     results = []
     for path in files:

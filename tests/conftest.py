@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "benchmarks"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -20,6 +19,6 @@ def update_golden(request):
 
 
 @pytest.fixture(autouse=True)
-def run_from_repo_root(monkeypatch):
-    # The parser opens primes.pickle and writes graphParser.log relative to the cwd.
-    monkeypatch.chdir(REPO_ROOT)
+def run_in_tmp_dir(monkeypatch, tmp_path):
+    # The parser writes its log file into the cwd; keep it out of the repo.
+    monkeypatch.chdir(tmp_path)

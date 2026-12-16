@@ -9,7 +9,7 @@ Created on Wed Feb 12 15:50:23 2020
 from glob import glob
 from os.path import isdir, join, basename
 from os import makedirs
-from CppParser import CppParser
+from hessopt.cpp_parser import CppParser
 
 automateuszFiles = glob("/home/michal/Projects/hessianIsomorphism/testData/overlapGradients/d_overlap*.ey.cpp")
 parsedDir = "overlapGradientParsedForm"

@@ -16,6 +16,6 @@ while line:
 
 primeFile.close()
 
-file2dump = open("primes.pickle", 'wb')
+file2dump = open("hessopt/data/primes.pickle", 'wb')
 pickle.dump(primes, file2dump)
 file2dump.close()

@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 import benchmark  # benchmarks/benchmark.py, put on sys.path by conftest.py
-from CppParser import CppParser
+from hessopt.cpp_parser import CppParser
 
 TESTS_DIR = Path(__file__).resolve().parent
 DATA_DIR = TESTS_DIR / "data"

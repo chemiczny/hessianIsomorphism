@@ -6,7 +6,7 @@ Created on Thu Oct  3 09:56:52 2019
 @author: michal
 """
 
-from subgraphMiner import SubgraphMiner
+from legacy.subgraph_miner import SubgraphMiner
 
 import cProfile, pstats, io
 pr = cProfile.Profile()

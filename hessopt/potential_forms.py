@@ -7,7 +7,7 @@ Created on Fri Apr 24 13:07:18 2020
 """
 import math
 from functools import reduce
-from canonical import CanonicalForm
+from .canonical import CanonicalForm
 
 class PotentialFormAdd:
     def __init__(self):

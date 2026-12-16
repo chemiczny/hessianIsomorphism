@@ -7,7 +7,7 @@ Created on Sat Mar  6 11:51:48 2021
 """
 from os.path import isdir, join, basename
 from os import makedirs
-from CppParser import CppParser
+from hessopt.cpp_parser import CppParser
 from collections import defaultdict
 
 def getCanonicalKeysFromParser(parser):

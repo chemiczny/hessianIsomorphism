@@ -5,8 +5,8 @@ import io
 
 import pytest
 
-from graphParser import GraphParser
-from variable import Variable
+from hessopt.graph_parser import GraphParser
+from hessopt.variable import Variable
 
 
 @pytest.fixture

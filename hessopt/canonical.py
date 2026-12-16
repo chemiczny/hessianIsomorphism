@@ -7,6 +7,9 @@ Created on Fri Nov 29 11:01:07 2019
 """
 import pickle
 import hashlib 
+from pathlib import Path
+
+PRIMES_PICKLE = Path(__file__).resolve().parent / "data" / "primes.pickle"
 #from collections import OrderedDict
 #import json
 
@@ -14,7 +17,7 @@ class CanonicalSubformFactory:
     def __init__(self):
         self.subformId2node = {}
         self.node2subformId = {}
-        infile = open("primes.pickle",'rb')
+        infile = open(PRIMES_PICKLE,'rb')
         self.primes = pickle.load(infile)
         infile.close()
         self.currentPrime = 0

@@ -6,7 +6,7 @@ Created on Thu Sep 12 11:30:58 2019
 @author: michal
 """
 
-from keyGenerator import KeyGenerator
+from legacy.key_generator import KeyGenerator
 from copy import deepcopy
 
 class IsomorphCollection:

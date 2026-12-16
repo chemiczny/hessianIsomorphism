@@ -12,11 +12,11 @@ from collections import defaultdict
 
 import hashlib 
 
-from canonical import CanonicalSubformFactory, CanonicalForm
-from canonical import addForms, multiplyForms, subtractForms, reverseFormSign
+from .canonical import CanonicalSubformFactory, CanonicalForm
+from .canonical import addForms, multiplyForms, subtractForms, reverseFormSign
 
-from variable import Variable
-from parsingUtilities import isfloat, isint
+from .variable import Variable
+from .parsing_utilities import isfloat, isint
 
 """
 name - nazwa funkcji zczytana z pliku

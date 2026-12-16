@@ -6,7 +6,7 @@ Created on Sat Mar 28 12:23:44 2020
 @author: michal
 """
 from collections import defaultdict
-from canonical import CanonicalForm
+from .canonical import CanonicalForm
 import math
 from functools import reduce
 

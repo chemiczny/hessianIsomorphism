@@ -5,7 +5,7 @@ Created on Thu Apr 11 15:58:16 2019
 
 @author: michal
 """
-from graphOptimizer import GraphOptimizer
+from .graph_optimizer import GraphOptimizer
 #from isomorphCollection import IsomorphCollection
 from itertools import combinations
 import pickle

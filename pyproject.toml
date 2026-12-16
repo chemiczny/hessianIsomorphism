@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hessopt"
+version = "0.1.0"
+description = "Graph-based optimization of automatically generated C++ for Gaussian integral derivatives"
+requires-python = ">=3.10"
+dependencies = ["networkx>=3.0"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.5"]
+dev = ["pytest>=8", "flake8>=7", "autopep8>=2"]
+
+[tool.setuptools]
+packages = ["hessopt", "hessopt.data"]
+
+[tool.setuptools.package-data]
+"hessopt.data" = ["primes.pickle"]
+
+[tool.autopep8]
+max_line_length = 120

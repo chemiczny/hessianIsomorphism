@@ -5,21 +5,21 @@ Created on Mon May 20 10:50:32 2019
 
 @author: michal
 """
-from graphParser import GraphParser
+from .graph_parser import GraphParser
 from time import time
 import networkx as nx
 from copy import deepcopy
 #import matplotlib.pyplot as plt
 #from math import ceil, sqrt
 from collections import defaultdict
-from canonical import CanonicalForm
-from graphAnalyser import GraphAnalyser
-from nodeOptimizer import NodeOptimizer
-from canonical import addForms, multiplyForms, subtractForms
+from .canonical import CanonicalForm
+from .graph_analyser import GraphAnalyser
+from .node_optimizer import NodeOptimizer
+from .canonical import addForms, multiplyForms, subtractForms
 from itertools import combinations
 from collections import defaultdict
-from formManipulation import primeFactorization, generateSubKey2AtomDist, CouchySchwarzTest
-from potentialForms import PotentialFormAdd, PotentialFormMult, mergePotentialFormAdd
+from .form_manipulation import primeFactorization, generateSubKey2AtomDist, CouchySchwarzTest
+from .potential_forms import PotentialFormAdd, PotentialFormMult, mergePotentialFormAdd
 
 def mergeNodeOptimizers(nodeOptimizer1, node1, nodeOptimizer2, node2):
     potentialForms = []

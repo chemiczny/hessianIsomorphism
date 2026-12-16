@@ -15,7 +15,7 @@ import io
 import pytest
 
 from helpers import CASES, DATA_DIR, GOLDEN_DIR, generate_function, parse, regenerate
-from CppParser import CppParser
+from hessopt.cpp_parser import CppParser
 
 
 def check_golden(actual, golden_name, update):

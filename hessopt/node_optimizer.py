@@ -8,9 +8,9 @@ Created on Tue Mar 24 23:05:46 2020
 #import numpy as np
 import math
 from functools import reduce
-from canonical import CanonicalForm, multiplyForms, addForms, subtractForms
+from .canonical import CanonicalForm, multiplyForms, addForms, subtractForms
 #import networkx as nx
-from formManipulation import reduceForm
+from .form_manipulation import reduceForm
 from random import randint
 
 class DivisiblePolynomial:

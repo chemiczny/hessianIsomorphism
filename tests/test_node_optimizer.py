@@ -2,8 +2,8 @@
 
 import pytest
 
-from canonical import CanonicalForm, addForms, multiplyForms
-from nodeOptimizer import NodeOptimizer
+from hessopt.canonical import CanonicalForm, addForms, multiplyForms
+from hessopt.node_optimizer import NodeOptimizer
 
 A, B, C, D = 2, 3, 5, 7  # atom primes
 

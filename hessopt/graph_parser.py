@@ -38,7 +38,7 @@ class GraphParser:
         self.external_function_names = set([])
         self.arguments = []
 
-        self.scr_log = "graphParser.log"
+        self.scr_log = "graph_parser.log"
         self.clean_log()
 
         self.subform_factory = CanonicalSubformFactory()

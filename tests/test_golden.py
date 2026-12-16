@@ -43,7 +43,7 @@ def test_regenerated_cpp_matches_golden(name, tmp_path, update_golden):
 
 
 def test_merged_graph_matches_golden(update_golden):
-    """Mirror of mergeGraphPrototype.py: merge psss_AC into ppss_AC's graph and re-canonicalize."""
+    """Mirror of scripts/merge_graph_prototype.py: merge psss_AC into ppss_AC's graph and re-canonicalize."""
 
     def load(name, label):
         parser = CppParser(str(DATA_DIR / f"{name}.ey.cpp"))

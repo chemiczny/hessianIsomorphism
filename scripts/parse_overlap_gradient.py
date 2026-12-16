@@ -11,16 +11,16 @@ from os.path import isdir, join, basename
 from os import makedirs
 from hessopt.cpp_parser import CppParser
 
-automateuszFiles = glob("/home/michal/Projects/hessianIsomorphism/testData/overlapGradients/d_overlap*.ey.cpp")
-parsedDir = "overlapGradientParsedForm"
+automateusz_files = glob("/home/michal/Projects/hessianIsomorphism/testData/overlapGradients/d_overlap*.ey.cpp")
+parsed_dir = "overlapGradientParsedForm"
 
-if not isdir(parsedDir):
-    makedirs(parsedDir)
+if not isdir(parsed_dir):
+    makedirs(parsed_dir)
     
-for automateuszFile in automateuszFiles:
-    newFile = join( parsedDir, basename(automateuszFile)  )
+for automateusz_file in automateusz_files:
+    new_file = join( parsed_dir, basename(automateusz_file)  )
     
-    cppParser = CppParser( automateuszFile )
-    cppParser.parse()
-    cppParser.rewriteCppFile(newFile)
+    cpp_parser = CppParser( automateusz_file )
+    cpp_parser.parse()
+    cpp_parser.rewrite_cpp_file(new_file)
     

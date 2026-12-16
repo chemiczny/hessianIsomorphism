@@ -14,91 +14,91 @@ d1_destiny_dir = "/home/michal/Projects/hessianIsomorphism/testData/d1_ee"
 
 original_cpp = glob(join(d1_original_dir, "d_ee*"))
 
-functionDef2file = {}
-file2funtionExec = {}
+function_def_to_file = {}
+file_to_function_exec = {}
 
-files2expand = []
+files_to_expand = []
 
 for cpp in original_cpp:
-    cppF = open(cpp, 'r')
+    cpp_f = open(cpp, 'r')
     
-    file2funtionExec[cpp] = []
+    file_to_function_exec[cpp] = []
     
-    line = cppF.readline()
-    ifFound = False
+    line = cpp_f.readline()
+    if_found = False
     while line:
         
         if "void" in line:
-            functionName = line.split("(")[0].replace("void", "").strip()
-            functionDef2file[functionName] = cpp
+            function_name = line.split("(")[0].replace("void", "").strip()
+            function_def_to_file[function_name] = cpp
         elif "eri" in line:
-            functionName = line.split("(")[0].strip()
-            file2funtionExec[cpp].append(functionName)
+            function_name = line.split("(")[0].strip()
+            file_to_function_exec[cpp].append(function_name)
             
         if "if" in line:
-            ifFound = True
+            if_found = True
         
-        line = cppF.readline()
+        line = cpp_f.readline()
         
-    if len( file2funtionExec[cpp] ) > 1  and not ifFound:
-        files2expand.append(cpp)
+    if len( file_to_function_exec[cpp] ) > 1  and not if_found:
+        files_to_expand.append(cpp)
     
-    cppF.close()
+    cpp_f.close()
     
     
-def copyAndExpand(source, dest, includeAll, alreadyDefined ):
+def copy_and_expand(source, dest, include_all, already_defined ):
     line = source.readline()
     while not "void" in line:
-        if includeAll:
+        if include_all:
             dest.write(line)
         line = source.readline()
     
     while not "{" in line:
-        if includeAll:
+        if include_all:
             dest.write(line)
         line = source.readline()
         
-    if not includeAll:
+    if not include_all:
         line = source.readline()
         
     while not "}" in line:
-        afterEq = line.split("=")[-1]
-        beforeEq = line.split("=")[0]
-        varName = beforeEq.split("[")[0].split()[-1]
-        if varName in alreadyDefined and not varName in [ "gx" , "gy" , "gz" ] and "=" in line:
+        after_eq = line.split("=")[-1]
+        before_eq = line.split("=")[0]
+        var_name = before_eq.split("[")[0].split()[-1]
+        if var_name in already_defined and not var_name in [ "gx" , "gy" , "gz" ] and "=" in line:
             pass
         elif "[" in line and "]" in line and not "=" in line:
             pass
-        elif "[" in afterEq and "]" in afterEq and not "bs" in afterEq:
+        elif "[" in after_eq and "]" in after_eq and not "bs" in after_eq:
             pass
-        elif "[" in beforeEq and "]" in beforeEq and not "gx" in beforeEq and not "gy" in beforeEq and not "gz" in beforeEq:
+        elif "[" in before_eq and "]" in before_eq and not "gx" in before_eq and not "gy" in before_eq and not "gz" in before_eq:
             pass
         elif "eri" in line:
-            eriName = line.split("(")[0].strip()
+            eri_name = line.split("(")[0].strip()
             while not ";" in line:
                 line = source.readline()
                 
-            nextSource = open(functionDef2file[eriName] )
-            copyAndExpand( nextSource, dest, False, alreadyDefined )
-            nextSource.close()
+            next_source = open(function_def_to_file[eri_name] )
+            copy_and_expand( next_source, dest, False, already_defined )
+            next_source.close()
             
             
         else:
-            alreadyDefined.add(varName)
+            already_defined.add(var_name)
             dest.write(line)
         line = source.readline()
         
-    if includeAll:
+    if include_all:
         dest.write(line)
         
     
-for cpp in files2expand:
+for cpp in files_to_expand:
     destiny = join( d1_destiny_dir, basename(cpp) )
-    alreadDefined = set([])
+    already_defined = set([])
     dest = open( destiny, 'w' )
     source = open(cpp, 'r')
     
-    copyAndExpand(source, dest, True, alreadDefined)
+    copy_and_expand(source, dest, True, already_defined)
         
     source.close()
     dest.close()

@@ -10,36 +10,36 @@ from glob import glob
 from os.path import isdir, join, basename
 from collections import defaultdict
 
-def operationsInFile(filename):
+def operations_in_file(filename):
     operators = defaultdict(int)
     
-    cppF = open(filename, 'r')
+    cpp_f = open(filename, 'r')
 
-    line = cppF.readline()
-    lineNo = 0
+    line = cpp_f.readline()
+    line_no = 0
     
     while line and not "void" in line:
-        line = cppF.readline()
+        line = cpp_f.readline()
     
     while line:
-        line = cppF.readline()
+        line = cpp_f.readline()
         
-        plusNo = line.count("+")
-        minusNo = line.count("-")
-        multNo = line.count("*")
-        devNo = line.count("/")
+        plus_no = line.count("+")
+        minus_no = line.count("-")
+        mult_no = line.count("*")
+        dev_no = line.count("/")
         
-        operators["+"] += plusNo
-        operators["-"] += minusNo
-        operators["*"] += multNo
-        operators["/"] += devNo
+        operators["+"] += plus_no
+        operators["-"] += minus_no
+        operators["*"] += mult_no
+        operators["/"] += dev_no
 #        operators["sqrt"] += line.count("sqrt")
 #        operators["pow"] += line.count("pow")
 #        operators["exp"] += line.count("exp")
     #    operators["double"] +=  line.count("double")
-        lineNo += 1
+        line_no += 1
     
-    cppF.close()
+    cpp_f.close()
     
     total = 0
     for key in operators:
@@ -48,19 +48,19 @@ def operationsInFile(filename):
         
     print(total)
 
-automateuszFiles = glob("/home/michal/Projects/hessianIsomorphism/testData/overlapGradients/d_overlap*.ey.cpp")
-parsedDir = "overlapGradientParsedForm"
+automateusz_files = glob("/home/michal/Projects/hessianIsomorphism/testData/overlapGradients/d_overlap*.ey.cpp")
+parsed_dir = "overlapGradientParsedForm"
 
-#automateuszFiles = glob("/home/michal/Projects/hessianIsomorphism/testData/kineticGradients/d_kinetic*.ey.cpp")
-#parsedDir = "kineticGradientParsedForm"
+#automateusz_files = glob("/home/michal/Projects/hessianIsomorphism/testData/kineticGradients/d_kinetic*.ey.cpp")
+#parsed_dir = "kineticGradientParsedForm"
     
-for automateuszFile in automateuszFiles:
-    parsedFile = join( parsedDir, basename(automateuszFile)  )
+for automateusz_file in automateusz_files:
+    parsed_file = join( parsed_dir, basename(automateusz_file)  )
     
-    print(basename(automateuszFile))
-    operationsInFile(automateuszFile)
+    print(basename(automateusz_file))
+    operations_in_file(automateusz_file)
     
-#    print(parsedFile)
-    operationsInFile(parsedFile)
+#    print(parsed_file)
+    operations_in_file(parsed_file)
     
     

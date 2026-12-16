@@ -15,214 +15,214 @@ from collections import defaultdict
 from .canonical import CanonicalForm
 from .graph_analyser import GraphAnalyser
 from .node_optimizer import NodeOptimizer
-from .canonical import addForms, multiplyForms, subtractForms
+from .canonical import add_forms, multiply_forms, subtract_forms
 from itertools import combinations
 from collections import defaultdict
-from .form_manipulation import primeFactorization, generateSubKey2AtomDist, CouchySchwarzTest
-from .potential_forms import PotentialFormAdd, PotentialFormMult, mergePotentialFormAdd
+from .form_manipulation import prime_factorization, generate_sub_key_to_atom_dist, cauchy_schwarz_test
+from .potential_forms import PotentialFormAdd, PotentialFormMult, merge_potential_form_add
 
-def mergeNodeOptimizers(nodeOptimizer1, node1, nodeOptimizer2, node2):
-    potentialForms = []
+def merge_node_optimizers(node_optimizer1, node1, node_optimizer2, node2):
+    potential_forms = []
     
-    for sol1 in nodeOptimizer1.potentialSolutions:
-        for sol2 in nodeOptimizer2.potentialSolutions:
-            commonReducedKeys = sol1.reducedKeys & sol2.reducedKeys
+    for sol1 in node_optimizer1.potential_solutions:
+        for sol2 in node_optimizer2.potential_solutions:
+            common_reduced_keys = sol1.reduced_keys & sol2.reduced_keys
             
-            if not commonReducedKeys:
+            if not common_reduced_keys:
                 continue
             
-            newPotentialForm = PotentialFormMult()
-            newPotentialForm.usedNodes.add(node1)
-            newPotentialForm.usedNodes.add(node2)
+            new_potential_form = PotentialFormMult()
+            new_potential_form.used_nodes.add(node1)
+            new_potential_form.used_nodes.add(node2)
             
-            newPotentialForm.node2polynomialDecomposition[node1] = sol1
-            newPotentialForm.node2polynomialDecomposition[node2] = sol2
+            new_potential_form.node_to_polynomial_decomposition[node1] = sol1
+            new_potential_form.node_to_polynomial_decomposition[node2] = sol2
             
-            newPotentialForm.allReducedKeys = sol1.reducedKeys | sol2.reducedKeys
+            new_potential_form.all_reduced_keys = sol1.reduced_keys | sol2.reduced_keys
             
-            potentialForms.append(newPotentialForm)
+            potential_forms.append(new_potential_form)
         
-    return potentialForms
+    return potential_forms
 
-def mergeNodeOptimizerWithPotentialFormMult(nodeOptimizer, node, potentialFormMult):
-    if node in potentialFormMult.usedNodes:
+def merge_node_optimizer_with_potential_form_mult(node_optimizer, node, potential_form_mult):
+    if node in potential_form_mult.used_nodes:
         return
     
-    potentialForms= []
+    potential_forms= []
     
-    for sol in nodeOptimizer.potentialSolutions:
-        commonReducedKeys = sol.reducedKeys & potentialFormMult.allReducedKeys
+    for sol in node_optimizer.potential_solutions:
+        common_reduced_keys = sol.reduced_keys & potential_form_mult.all_reduced_keys
         
-        if not commonReducedKeys:
+        if not common_reduced_keys:
             continue
         
-        newPotentialForm = PotentialFormMult()
+        new_potential_form = PotentialFormMult()
         
-        newPotentialForm.usedNodes = potentialFormMult.usedNodes | set([node])
-        newPotentialForm.allReducedKeys = sol.reducedKeys | potentialFormMult.allReducedKeys
+        new_potential_form.used_nodes = potential_form_mult.used_nodes | set([node])
+        new_potential_form.all_reduced_keys = sol.reduced_keys | potential_form_mult.all_reduced_keys
         
-        newPotentialForm.node2polynomialDecomposition[node] = sol
-        for node in potentialFormMult.node2polynomialDecomposition:
-            newPotentialForm.node2polynomialDecomposition[node] = potentialFormMult.node2polynomialDecomposition[node]
+        new_potential_form.node_to_polynomial_decomposition[node] = sol
+        for node in potential_form_mult.node_to_polynomial_decomposition:
+            new_potential_form.node_to_polynomial_decomposition[node] = potential_form_mult.node_to_polynomial_decomposition[node]
             
             
-        potentialForms.append(newPotentialForm)
+        potential_forms.append(new_potential_form)
         
-    return potentialForms
+    return potential_forms
 
-def mergePotentialFormMultWithDivisiblePolynomial( potentialFormMult, divisiblePolynomial, node ):
-    commonReducedKeys = divisiblePolynomial.reducedKeys & potentialFormMult.allReducedKeys
+def merge_potential_form_mult_with_divisible_polynomial( potential_form_mult, divisible_polynomial, node ):
+    common_reduced_keys = divisible_polynomial.reduced_keys & potential_form_mult.all_reduced_keys
         
-    if not commonReducedKeys and len(potentialFormMult.allReducedKeys) > 0:
+    if not common_reduced_keys and len(potential_form_mult.all_reduced_keys) > 0:
         raise Exception("No common monomials!")
     
-    newPotentialForm = PotentialFormMult()
+    new_potential_form = PotentialFormMult()
     
-    newPotentialForm.usedNodes = potentialFormMult.usedNodes | set([node])
-    newPotentialForm.allReducedKeys = divisiblePolynomial.reducedKeys | potentialFormMult.allReducedKeys
+    new_potential_form.used_nodes = potential_form_mult.used_nodes | set([node])
+    new_potential_form.all_reduced_keys = divisible_polynomial.reduced_keys | potential_form_mult.all_reduced_keys
     
-    newPotentialForm.node2polynomialDecomposition[node] = divisiblePolynomial
-    for node in potentialFormMult.node2polynomialDecomposition:
-        newPotentialForm.node2polynomialDecomposition[node] = potentialFormMult.node2polynomialDecomposition[node]
+    new_potential_form.node_to_polynomial_decomposition[node] = divisible_polynomial
+    for node in potential_form_mult.node_to_polynomial_decomposition:
+        new_potential_form.node_to_polynomial_decomposition[node] = potential_form_mult.node_to_polynomial_decomposition[node]
         
-    return newPotentialForm
+    return new_potential_form
 
 class GraphOptimizer(GraphParser, GraphAnalyser):
-    def __init__(self, source = None, lastLine = None, variables2freeze = []):
-        GraphParser.__init__(self, source, lastLine, variables2freeze)
+    def __init__(self, source = None, last_line = None, variables_to_freeze = []):
+        GraphParser.__init__(self, source, last_line, variables_to_freeze)
         
-        self.nodes2expand = []
-        self.monomialKey2node = {}
+        self.nodes_to_expand = []
+        self.monomial_key_to_node = {}
         
-        self.existingForms = {}
-        self.potentialFormsAdd = {}
-        self.node2potentialFormAdd = {}
-        self.potentialFormsMult = {}
-        self.monomialCost = {}
+        self.existing_forms = {}
+        self.potential_forms_add = {}
+        self.node_to_potential_form_add = {}
+        self.potential_forms_mult = {}
+        self.monomial_cost = {}
     
-    def findClusterSubgraphs(self, acceptableOperators = [ "+", "-", "*", None ], acceptableKinds = [ "middle" , "integer" ], minimumSize = 2, minimumCost = 0 ):
-        sortedNodes = list(reversed(list( nx.topological_sort(self.graph) )))
+    def find_cluster_subgraphs(self, acceptable_operators = [ "+", "-", "*", None ], acceptable_kinds = [ "middle" , "integer" ], minimum_size = 2, minimum_cost = 0 ):
+        sorted_nodes = list(reversed(list( nx.topological_sort(self.graph) )))
         
-        verifiedNodes = set([])
+        verified_nodes = set([])
         clusters = []
-        clusterSizes = []
-        nodesInClusters = 0
-        maxSize = 0
+        cluster_sizes = []
+        nodes_in_clusters = 0
+        max_size = 0
         
-        for node in sortedNodes:
+        for node in sorted_nodes:
             
-            nodeKind = self.graph.nodes[node]["kind"]
-            nodeOperator = None
+            node_kind = self.graph.nodes[node]["kind"]
+            node_operator = None
             
-            if not nodeKind in [ "input", "integer" ]:
-                nodeOperator = self.graph.nodes[node]["operator"]
+            if not node_kind in [ "input", "integer" ]:
+                node_operator = self.graph.nodes[node]["operator"]
                 
-            if not nodeOperator in acceptableOperators:
+            if not node_operator in acceptable_operators:
                 continue
             
-            if not nodeKind in acceptableKinds:
+            if not node_kind in acceptable_kinds:
                 continue
             
-            if node in verifiedNodes:
+            if node in verified_nodes:
                 continue
             
-            newCluster = [ node ]
-            newClusterSet = set(newCluster)
+            new_cluster = [ node ]
+            new_cluster_set = set(new_cluster)
             
             queue = list(self.graph.predecessors(node))
-            clusterCost = len(queue) -1
+            cluster_cost = len(queue) -1
             
             while queue:
-                clusterCandidate = queue.pop(0)
+                cluster_candidate = queue.pop(0)
                 
-                candidateKind = self.graph.nodes[clusterCandidate]["kind"]
-                candidateOperator = None
+                candidate_kind = self.graph.nodes[cluster_candidate]["kind"]
+                candidate_operator = None
                 
-                if not candidateKind in [ "input", "integer"]:
-                    candidateOperator = self.graph.nodes[clusterCandidate]["operator"]
+                if not candidate_kind in [ "input", "integer"]:
+                    candidate_operator = self.graph.nodes[cluster_candidate]["operator"]
                 
-                if not candidateKind in acceptableKinds:
+                if not candidate_kind in acceptable_kinds:
                     continue
                 
-                if not candidateOperator in acceptableOperators:
+                if not candidate_operator in acceptable_operators:
                     continue
                 
-                candidateSuccessors = set( self.graph.successors(clusterCandidate) )
-                candidatePredecessors = list(self.graph.predecessors(clusterCandidate))
+                candidate_successors = set( self.graph.successors(cluster_candidate) )
+                candidate_predecessors = list(self.graph.predecessors(cluster_candidate))
                 
-                if len(candidateSuccessors - newClusterSet) > 0:
+                if len(candidate_successors - new_cluster_set) > 0:
                     continue
                 
-                if not clusterCandidate in newClusterSet:
-                    newCluster.append(clusterCandidate)
-                    newClusterSet.add(clusterCandidate)
-                    clusterCost += len(candidatePredecessors) - 1
+                if not cluster_candidate in new_cluster_set:
+                    new_cluster.append(cluster_candidate)
+                    new_cluster_set.add(cluster_candidate)
+                    cluster_cost += len(candidate_predecessors) - 1
                 
-                for p in candidatePredecessors:
+                for p in candidate_predecessors:
                     queue.append(p)
                 
-            if len(newCluster) >= minimumSize and clusterCost >= minimumCost:
-                clusters.append(newCluster)
-                clusterSizes.append(len(newCluster))
-                verifiedNodes |= newClusterSet
-                nodesInClusters += len(newCluster)
-                maxSize = max(maxSize, len(newCluster))
+            if len(new_cluster) >= minimum_size and cluster_cost >= minimum_cost:
+                clusters.append(new_cluster)
+                cluster_sizes.append(len(new_cluster))
+                verified_nodes |= new_cluster_set
+                nodes_in_clusters += len(new_cluster)
+                max_size = max(max_size, len(new_cluster))
                 
         print("Found ", len(clusters), " clusters")
-        print("Nodes in cluster: ", nodesInClusters)
-        print("Max size: ", maxSize)
+        print("Nodes in cluster: ", nodes_in_clusters)
+        print("Max size: ", max_size)
         return clusters
 #        plt.figure()
-#        n, bins, patches = plt.hist(clusterSizes, 150, density=False, facecolor='g', alpha=0.75)
+#        n, bins, patches = plt.hist(cluster_sizes, 150, density=False, facecolor='g', alpha=0.75)
 #
 #
 #        plt.xlabel('Cluster size')
 #        plt.ylabel('Number of occurences')
-#        plt.title('Acceptable operators: '+str(acceptableOperators))
+#        plt.title('Acceptable operators: '+str(acceptable_operators))
 #        plt.grid(True)
 #        plt.show()
         
-    def findAlternativePath(self):
+    def find_alternative_path(self):
         print("Searching for alterntives paths...")
-        clusters = self.findClusterSubgraphs(acceptableOperators = [ "+", "-", "*" ], acceptableKinds = [ "middle"  ], minimumSize = 1, minimumCost = 4 )
+        clusters = self.find_cluster_subgraphs(acceptable_operators = [ "+", "-", "*" ], acceptable_kinds = [ "middle"  ], minimum_size = 1, minimum_cost = 4 )
 #        allClusterNodes = set([])
 
         
 #        for c in clusters:
 #            allClusterNodes |= set(c[1:])
             
-        basesFound = 0
-        fullVectorsFound = 0
+        bases_found = 0
+        full_vectors_found = 0
         
         for c in clusters:
             root = c[0]
         
-            rootSubformSet = set(self.graph.nodes[root]["form"].subforms.keys())
-            forbiddenNodes = set(c) | self.getAllSuccessors(root)
+            root_subform_set = set(self.graph.nodes[root]["form"].subforms.keys())
+            forbidden_nodes = set(c) | self.get_all_successors(root)
             
-            fullVectors, potentialBase = self.findSubsetForms(rootSubformSet, forbiddenNodes )
+            full_vectors, potential_base = self.find_subset_forms(root_subform_set, forbidden_nodes )
             
-            if potentialBase or fullVectors:
-                basesFound += 1
+            if potential_base or full_vectors:
+                bases_found += 1
                 
-            if fullVectors:
-                fullVectorsFound += 1
+            if full_vectors:
+                full_vectors_found += 1
                 
-        print("Found potential bases for ", basesFound , " of ", len(clusters))
-        print("Found full vectors bases for ", fullVectorsFound , " of ", len(clusters)) 
+        print("Found potential bases for ", bases_found , " of ", len(clusters))
+        print("Found full vectors bases for ", full_vectors_found , " of ", len(clusters)) 
         
-    def findAlternativePathProt(self):
+    def find_alternative_path_prot(self):
         self.log("Searching for alterntives paths...")
             
-        basesFound = 0
-        fullVectorsFound = 0
+        bases_found = 0
+        full_vectors_found = 0
         chances = 0
-        linearDependency = 0
-        integerNodes = self.getAllIntegerNodes()
+        linear_dependency = 0
+        integer_nodes = self.get_all_integer_nodes()
         self.log("All nodes: "+str( len(self.graph.nodes()) ) )
         
-        nodes2dependentVectors = {}
-        primeKey2possibleNodes = {}
+        nodes_to_dependent_vectors = {}
+        prime_key_to_possible_nodes = {}
         
         for i, n in enumerate(self.graph.nodes):
             if i % 200 == 0:
@@ -238,395 +238,395 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
                 continue
         
             chances += 1
-            rootSubform = self.graph.nodes[n]["form"].subforms
-            forbiddenNodes = set( self.graph.predecessors(n) ) | self.getAllSuccessors(n)
-            forbiddenNodes.add(n)
+            root_subform = self.graph.nodes[n]["form"].subforms
+            forbidden_nodes = set( self.graph.predecessors(n) ) | self.get_all_successors(n)
+            forbidden_nodes.add(n)
             
-            primePredecessors, primeKey = self.getPrimePredecessors(n)
+            prime_predecessors, prime_key = self.get_prime_predecessors(n)
             
-            if primeKey in primeKey2possibleNodes:
-                possibleNodes = primeKey2possibleNodes[primeKey]
+            if prime_key in prime_key_to_possible_nodes:
+                possible_nodes = prime_key_to_possible_nodes[prime_key]
             else:
-                primePredecessors |= integerNodes
-                possibleNodes = self.getAllPureSuccessors(primePredecessors)
-                primeKey2possibleNodes[primeKey ] = possibleNodes
+                prime_predecessors |= integer_nodes
+                possible_nodes = self.get_all_pure_successors(prime_predecessors)
+                prime_key_to_possible_nodes[prime_key ] = possible_nodes
             
-            fullVectors, potentialBase, linearDependent = self.findSubsetForms(rootSubform, forbiddenNodes, possibleNodes )
+            full_vectors, potential_base, linear_dependent = self.find_subset_forms(root_subform, forbidden_nodes, possible_nodes )
             
-            if potentialBase or fullVectors:
-                basesFound += 1
+            if potential_base or full_vectors:
+                bases_found += 1
                 
-            if fullVectors:
-                fullVectorsFound += 1
+            if full_vectors:
+                full_vectors_found += 1
                 
-            if linearDependent:
-                nodes2dependentVectors[n] = linearDependent
-                linearDependency += 1
+            if linear_dependent:
+                nodes_to_dependent_vectors[n] = linear_dependent
+                linear_dependency += 1
                 # break
             
                 
-        self.log("Found potential bases for "+ str(basesFound) + " of " + str(chances))
-        self.log("Found full vectors bases for " + str(fullVectorsFound) + " of " + str(chances)) 
-        self.log("Linear dependency for " + str(linearDependency) + " of " + str(chances))
-        nodes2dependentVectors = self.useLinearDependency( nodes2dependentVectors, onlyIntegers = True )
-        self.useLinearDependency( nodes2dependentVectors, onlyIntegers = False )
+        self.log("Found potential bases for "+ str(bases_found) + " of " + str(chances))
+        self.log("Found full vectors bases for " + str(full_vectors_found) + " of " + str(chances)) 
+        self.log("Linear dependency for " + str(linear_dependency) + " of " + str(chances))
+        nodes_to_dependent_vectors = self.use_linear_dependency( nodes_to_dependent_vectors, only_integers = True )
+        self.use_linear_dependency( nodes_to_dependent_vectors, only_integers = False )
 
-    def useLinearDependency( self, node2linearDependent, onlyIntegers = False ):
-        node2delete = []
-        for node in node2linearDependent:
-            replacements = node2linearDependent[node]
+    def use_linear_dependency( self, node_to_linear_dependent, only_integers = False ):
+        node_to_delete = []
+        for node in node_to_linear_dependent:
+            replacements = node_to_linear_dependent[node]
 
-            replacement, coefficient, isInteger = self.findBestReplacement(node, replacements)
+            replacement, coefficient, is_integer = self.find_best_replacement(node, replacements)
 
             if not replacement:
                 continue
 
-            if isInteger:
-                multNodeName = str(coefficient)
-                if not multNodeName in self.graph.nodes:
-                    self.graph.add_node(multNodeName, variable = multNodeName, kind = "integer", level = 0)
-                    self.createIntegerForm(multNodeName, coefficient)
+            if is_integer:
+                mult_node_name = str(coefficient)
+                if not mult_node_name in self.graph.nodes:
+                    self.graph.add_node(mult_node_name, variable = mult_node_name, kind = "integer", level = 0)
+                    self.create_integer_form(mult_node_name, coefficient)
 
             else:
-                if onlyIntegers:
+                if only_integers:
                     continue
 
-                multNodeName = coefficient
-                if not multNodeName in self.graph.nodes:
-                    self.graph.add_node(multNodeName, variable = multNodeName, kind = "input", level = 0)
-                    self.createPrimeForm(multNodeName)
+                mult_node_name = coefficient
+                if not mult_node_name in self.graph.nodes:
+                    self.graph.add_node(mult_node_name, variable = mult_node_name, kind = "input", level = 0)
+                    self.create_prime_form(mult_node_name)
 
-            newNode = self.insertNewOperator( "*", [ replacement, multNodeName ] , "infix",forceNewNode = True )
-            self.replaceNode( node, newNode )
-            node2delete.append(node)
+            new_node = self.insert_new_operator( "*", [ replacement, mult_node_name ] , "infix",force_new_node = True )
+            self.replace_node( node, new_node )
+            node_to_delete.append(node)
 
-        for n in node2delete:
-            del node2linearDependent[n]
+        for n in node_to_delete:
+            del node_to_linear_dependent[n]
 
-        return node2linearDependent
+        return node_to_linear_dependent
 
-    def getAllIntegerNodes(self):
-        integerNodes = set([])
+    def get_all_integer_nodes(self):
+        integer_nodes = set([])
         
         for node in self.graph.nodes:
             if self.graph.nodes[node]["kind"] == "integer":
-                integerNodes.add(node)
+                integer_nodes.add(node)
                 
-        return integerNodes
+        return integer_nodes
 
-    def findBestReplacement(self, node, replacements):
-        isInteger = False
+    def find_best_replacement(self, node, replacements):
+        is_integer = False
 
-        subKey = list(self.graph.nodes[node]["form"].subforms.keys())[0]
-        subCoeff = self.graph.nodes[node]["form"].subforms[subKey]
-        bestRepl = None
+        sub_key = list(self.graph.nodes[node]["form"].subforms.keys())[0]
+        sub_coeff = self.graph.nodes[node]["form"].subforms[sub_key]
+        best_repl = None
         coeff = None
 
         for rep in replacements:
             if not rep in self.graph.nodes:
                 continue
 
-            candidateCoeff = self.graph.nodes[rep]["form"].subforms[subKey]
+            candidate_coeff = self.graph.nodes[rep]["form"].subforms[sub_key]
 
-            if subCoeff % candidateCoeff == 0:
-                isInteger = True
-                bestRepl = rep
-                coeff = subCoeff // candidateCoeff
+            if sub_coeff % candidate_coeff == 0:
+                is_integer = True
+                best_repl = rep
+                coeff = sub_coeff // candidate_coeff
                 break
 
-            bestRepl = rep
-            coeff = str(subCoeff)+"./"+str(candidateCoeff) + "."
+            best_repl = rep
+            coeff = str(sub_coeff)+"./"+str(candidate_coeff) + "."
 
-        return bestRepl, coeff, isInteger
+        return best_repl, coeff, is_integer
             
-    def getAllSuccessors(self, node):
+    def get_all_successors(self, node):
         queue = set(self.graph.successors(node))
-        allSuccessors = deepcopy(queue)
+        all_successors = deepcopy(queue)
         
         while queue:
-            newNode = queue.pop()
+            new_node = queue.pop()
             
-            newSuccessors = set(self.graph.successors(newNode))
-            allSuccessors |= newSuccessors
-            queue |= newSuccessors
+            new_successors = set(self.graph.successors(new_node))
+            all_successors |= new_successors
+            queue |= new_successors
             
-        return allSuccessors
+        return all_successors
     
-    def getAllSuccessorsIt(self, nodes):
+    def get_all_successors_it(self, nodes):
         queue = set(nodes)
         for node in nodes:
             queue |= set(self.graph.successors(node))
-        allSuccessors = deepcopy(queue)
+        all_successors = deepcopy(queue)
         
         while queue:
-            newNode = queue.pop()
+            new_node = queue.pop()
             
-            newSuccessors = set(self.graph.successors(newNode))
-            allSuccessors |= newSuccessors
-            queue |= newSuccessors
+            new_successors = set(self.graph.successors(new_node))
+            all_successors |= new_successors
+            queue |= new_successors
             
-        return allSuccessors
+        return all_successors
     
-    def getAllPureSuccessors(self, nodes):
+    def get_all_pure_successors(self, nodes):
         queue = set(nodes)
         
-        allSuccessors = set([])
+        all_successors = set([])
         
         while queue:
-            newNode = queue.pop()
-            allSuccessors.add(newNode)
+            new_node = queue.pop()
+            all_successors.add(new_node)
             
-            newSuccessors = set(self.graph.successors(newNode))
-            for s in newSuccessors:
-                sPred = set(self.graph.predecessors(s))
+            new_successors = set(self.graph.successors(new_node))
+            for s in new_successors:
+                s_pred = set(self.graph.predecessors(s))
                 
-                if allSuccessors >= sPred:
+                if all_successors >= s_pred:
                     queue.add(s)
             
-        return allSuccessors
+        return all_successors
     
-    def getPrimePredecessors(self, node):
+    def get_prime_predecessors(self, node):
         form = self.graph.nodes[node]["form"]
-        allPrimes = set({})
-        for subKey in form.subforms:
-            allPrimes |= set(primeFactorization(subKey, self.subformFactory.primes ).keys())
+        all_primes = set({})
+        for sub_key in form.subforms:
+            all_primes |= set(prime_factorization(sub_key, self.subform_factory.primes ).keys())
             
-        primeNodes = set([])
-        primeKey = 1
-        for p in allPrimes:
-            primeNodes.add( self.subformFactory.subformId2node[p] )
-            primeKey *= p
+        prime_nodes = set([])
+        prime_key = 1
+        for p in all_primes:
+            prime_nodes.add( self.subform_factory.subform_id_to_node[p] )
+            prime_key *= p
             
-        return primeNodes, primeKey
+        return prime_nodes, prime_key
         
-    def findSubsetForms(self, subform2search, notAcceptableNodes, possibleNodes = None ):
-        perfectMatch = []
-        similarNodes = []
-        perfectMatch = False
-        allCoords = set([])
-        subform2searchNorm = self.subformInnerProduct(subform2search, subform2search)
-        subformSet2search = set( subform2search.keys() )
-        linerDependentVectors = []
+    def find_subset_forms(self, subform_to_search, not_acceptable_nodes, possible_nodes = None ):
+        perfect_match = []
+        similar_nodes = []
+        perfect_match = False
+        all_coords = set([])
+        subform_to_search_norm = self.subform_inner_product(subform_to_search, subform_to_search)
+        subform_set_to_search = set( subform_to_search.keys() )
+        linear_dependent_vectors = []
 
-        if possibleNodes == None:
-            possibleNodes = set(self.graph.nodes)
+        if possible_nodes == None:
+            possible_nodes = set(self.graph.nodes)
 
-        acceptableNodes = possibleNodes - notAcceptableNodes
-        for node in acceptableNodes:
+        acceptable_nodes = possible_nodes - not_acceptable_nodes
+        for node in acceptable_nodes:
             
             subform = self.graph.nodes[node]["form"].subforms
-            subformSet = set(subform.keys())
+            subform_set = set(subform.keys())
             
-            if subformSet2search >= subformSet :
-                allCoords |= subformSet
-                similarNodes.append(node)
+            if subform_set_to_search >= subform_set :
+                all_coords |= subform_set
+                similar_nodes.append(node)
             else:
                 continue
 
-            if CouchySchwarzTest( subform2search, subform,  subform2searchNorm):
-                perfectMatch = True
-                linerDependentVectors.append(node)
+            if cauchy_schwarz_test( subform_to_search, subform,  subform_to_search_norm):
+                perfect_match = True
+                linear_dependent_vectors.append(node)
                 # break
         
-            if len(subformSet2search) == len(allCoords):
-                perfectMatch = True
+            if len(subform_set_to_search) == len(all_coords):
+                perfect_match = True
                 # break
         
-        return perfectMatch, similarNodes, linerDependentVectors
+        return perfect_match, similar_nodes, linear_dependent_vectors
     
-    def prepareToExpandOutputNodes(self):
-        self.actualCycles = 0
-        nodes2optimize = set([])
-        nodes2remove = set([])
-        operatorsOptim = set( [ "+", "-", "*" ] )
-        toStay = 0
+    def prepare_to_expand_output_nodes(self):
+        self.actual_cycles = 0
+        nodes_to_optimize = set([])
+        nodes_to_remove = set([])
+        operators_optim = set( [ "+", "-", "*" ] )
+        to_stay = 0
         
         for node in self.graph.nodes:
             
             if self.graph.nodes[node]["kind"] in  [ "input", "integer" ]:
-                toStay+=1
+                to_stay+=1
                 continue
             
-            if not self.graph.nodes[node]["operator"] in operatorsOptim:
-                toStay+=1
+            if not self.graph.nodes[node]["operator"] in operators_optim:
+                to_stay+=1
                 continue
             
             if self.graph.nodes[node]["kind"] == "output" :
-                nodes2optimize.add(node)
+                nodes_to_optimize.add(node)
                 continue
             
-            if node in self.subformFactory.node2subformId:
-                toStay += 1
+            if node in self.subform_factory.node_to_subform_id:
+                to_stay += 1
                 continue
                 
             successors = list(self.graph.successors(node))
             
-            if all( [  self.graph.nodes[s]["operator"] in operatorsOptim for s in successors    ] ):
-                nodes2remove.add(node)
+            if all( [  self.graph.nodes[s]["operator"] in operators_optim for s in successors    ] ):
+                nodes_to_remove.add(node)
             else:
-                nodes2optimize.add(node)
+                nodes_to_optimize.add(node)
                 
-        self.log("to remove: " + str( len(nodes2remove)) )
-        self.log("to expand: " + str( len(nodes2optimize)) )
-        self.log("to stay: "+ str(toStay))
+        self.log("to remove: " + str( len(nodes_to_remove)) )
+        self.log("to expand: " + str( len(nodes_to_optimize)) )
+        self.log("to stay: "+ str(to_stay))
         
-        for node in nodes2remove:
-            canonicalKey = self.graph.nodes[node]["canonicalKey"]
+        for node in nodes_to_remove:
+            canonical_key = self.graph.nodes[node]["canonical_key"]
 
-            del self.key2uniqueOperatorNodes[canonicalKey]
+            del self.key_to_unique_operator_nodes[canonical_key]
             
-        self.graph.remove_nodes_from(nodes2remove)
+        self.graph.remove_nodes_from(nodes_to_remove)
         
-        for n in nodes2optimize:
+        for n in nodes_to_optimize:
             predecessors = list(self.graph.predecessors(n))
             
             for p in predecessors:
                 self.graph.remove_edge(p, n)
                 
-        return nodes2optimize
+        return nodes_to_optimize
     
-    def greedyScheme(self):
+    def greedy_scheme(self):
         self.log("Greedy scheme: start")
-        nodes2optimize = self.prepareToExpandOutputNodes()
+        nodes_to_optimize = self.prepare_to_expand_output_nodes()
         
-        expandNo = len(nodes2optimize)
-        progressStep = int(0.05 * expandNo)
-        nextLog = 0
-        for i,n in enumerate(nodes2optimize):
+        expand_no = len(nodes_to_optimize)
+        progress_step = int(0.05 * expand_no)
+        next_log = 0
+        for i,n in enumerate(nodes_to_optimize):
             if self.debug:
                 print(40*"#")
                 print("GREEDY EXPAND FOR NODE: ", n, self.graph.nodes[n]["variable"])
                 
-            if i >= nextLog:
-                self.log(str(i) + " of " + str(expandNo))
-                nextLog += progressStep
+            if i >= next_log:
+                self.log(str(i) + " of " + str(expand_no))
+                next_log += progress_step
 
-            self.greedyExpand(n)
+            self.greedy_expand(n)
 
         self.log("Greedy scheme: stop")
         
-    def greedySchemeSum(self):
+    def greedy_scheme_sum(self):
         self.log("Greedy scheme atom sum: start")
-        nodes2optimize = self.prepareToExpandOutputNodes()
+        nodes_to_optimize = self.prepare_to_expand_output_nodes()
         
-        expandNo = len(nodes2optimize)
-        progressStep = int(0.05 * expandNo)
-        nextLog = 0
-        for i,n in enumerate(nodes2optimize):
+        expand_no = len(nodes_to_optimize)
+        progress_step = int(0.05 * expand_no)
+        next_log = 0
+        for i,n in enumerate(nodes_to_optimize):
             if self.debug:
                 print(40*"#")
                 print("GREEDY EXPAND FOR NODE: ", n, self.graph.nodes[n]["variable"])
                 
-            if i >= nextLog:
-                self.log(str(i) + " of " + str(expandNo))
-                nextLog += progressStep
+            if i >= next_log:
+                self.log(str(i) + " of " + str(expand_no))
+                next_log += progress_step
 
-            self.greedyExpandSum(n)
+            self.greedy_expand_sum(n)
 
         self.log("Greedy scheme atom sum: stop")
         
-    def initPotentialFormsAdd(self):
-        self.potentialFormsAdd = {}
-        self.node2potentialFormAdd = {}
+    def init_potential_forms_add(self):
+        self.potential_forms_add = {}
+        self.node_to_potential_form_add = {}
         
-        node2primitivePotentialForm = {}
+        node_to_primitive_potential_form = {}
         queue = []
-        allMonomials = set()
-        monomialsNo = 0
-        for node in self.nodes2expand:
-            newPotentialForm = PotentialFormAdd()
-            newPotentialForm.node2subforms[node] = self.graph.nodes[node]["form"].subforms
-            newMonomials = set(self.graph.nodes[node]["form"].subforms.keys())
-            newPotentialForm.monomials = newMonomials
-            newPotentialForm.nodes.add(node)
+        all_monomials = set()
+        monomials_no = 0
+        for node in self.nodes_to_expand:
+            new_potential_form = PotentialFormAdd()
+            new_potential_form.node_to_subforms[node] = self.graph.nodes[node]["form"].subforms
+            new_monomials = set(self.graph.nodes[node]["form"].subforms.keys())
+            new_potential_form.monomials = new_monomials
+            new_potential_form.nodes.add(node)
             
-            monomialsNo += len(newMonomials)
-            node2primitivePotentialForm[node] = newPotentialForm
-            allMonomials |= newMonomials
-            self.node2potentialFormAdd[node] = []
+            monomials_no += len(new_monomials)
+            node_to_primitive_potential_form[node] = new_potential_form
+            all_monomials |= new_monomials
+            self.node_to_potential_form_add[node] = []
             
-        print("Found ", monomialsNo, " monomials")
-        print("unique ones: ", len(allMonomials))
-        self.monomialCost = self.calcCostOfMonomialsSet(allMonomials)
+        print("Found ", monomials_no, " monomials")
+        print("unique ones: ", len(all_monomials))
+        self.monomial_cost = self.calc_cost_of_monomials_set(all_monomials)
         
-        for n in node2primitivePotentialForm:
-            potentialForm = node2primitivePotentialForm[n]
-            for m in potentialForm.monomials:
-                potentialForm.monomialsCost[m] = self.monomialCost[m]
+        for n in node_to_primitive_potential_form:
+            potential_form = node_to_primitive_potential_form[n]
+            for m in potential_form.monomials:
+                potential_form.monomials_cost[m] = self.monomial_cost[m]
                 
-            queue.append(potentialForm)
+            queue.append(potential_form)
             
         while queue:
-            newQueue = []
+            new_queue = []
             
-            for potentialForm in queue:
-                otherNodes = self.nodes2expand - potentialForm.nodes
-                for otherNode in otherNodes:
-                    newPotentialForm = mergePotentialFormAdd( potentialForm, node2primitivePotentialForm[otherNode] )
+            for potential_form in queue:
+                other_nodes = self.nodes_to_expand - potential_form.nodes
+                for other_node in other_nodes:
+                    new_potential_form = merge_potential_form_add( potential_form, node_to_primitive_potential_form[other_node] )
                     
-                    if newPotentialForm != None:
-                        newQueue.append(newPotentialForm)
+                    if new_potential_form != None:
+                        new_queue.append(new_potential_form)
                 #a moze frozenset juz w tworzenia?
-                potentialFormKey = frozenset(potentialForm.monomials)
-                if potentialFormKey in self.potentialFormsAdd:
-                    self.potentialFormsAdd[potentialFormKey] = mergePotentialFormAdd( potentialForm, self.potentialFormsAdd[potentialFormKey] )
+                potential_form_key = frozenset(potential_form.monomials)
+                if potential_form_key in self.potential_forms_add:
+                    self.potential_forms_add[potential_form_key] = merge_potential_form_add( potential_form, self.potential_forms_add[potential_form_key] )
                 else:
-                    self.potentialFormsAdd[potentialFormKey] = potentialForm
+                    self.potential_forms_add[potential_form_key] = potential_form
                         
-            queue = newQueue
+            queue = new_queue
                     
-    def calcCostOfMonomialsSet(self, monomials):
-        monomial2cost = {}
+    def calc_cost_of_monomials_set(self, monomials):
+        monomial_to_cost = {}
         for m in monomials:
-            factors = primeFactorization(m, self.subformFactory.primes)
+            factors = prime_factorization(m, self.subform_factory.primes)
             cost = 0
             for f in factors:
                 cost += factors[f]
                 
-            monomial2cost[m] = cost - 1
+            monomial_to_cost[m] = cost - 1
             
-        return monomial2cost
+        return monomial_to_cost
     
-    def updatePotentialFormsAdd(self):
+    def update_potential_forms_add(self):
         pass
     
-    def initPotentialFormsMult(self):
-        self.potentialFormsMult = []
+    def init_potential_forms_mult(self):
+        self.potential_forms_mult = []
 #        node2potentialForms = {}
 #        monomialNodes2optimize = []
-        nodeMultOptimizers = {}
-        reducedKey2node2poly = {}
+        node_mult_optimizers = {}
+        reduced_key_to_node_to_poly = {}
         #rozklad na czynniki kazdego z wielomianow + grupowanie
-        for node in self.nodes2expand:
+        for node in self.nodes_to_expand:
             form = self.graph.nodes[node]["form"]
             if len(form.subforms) > 1:
-                nodeMultOptimizer = NodeOptimizer( form, self.scrLog, self.key2uniqueOperatorNodes )
-                nodeMultOptimizer.findPotentialSolutions()
-                nodeMultOptimizer.generateReducedKeys()
-                if len(nodeMultOptimizer.potentialSolutions) > 0:
-                    nodeMultOptimizers[node] = {}
+                node_mult_optimizer = NodeOptimizer( form, self.scr_log, self.key_to_unique_operator_nodes )
+                node_mult_optimizer.find_potential_solutions()
+                node_mult_optimizer.generate_reduced_keys()
+                if len(node_mult_optimizer.potential_solutions) > 0:
+                    node_mult_optimizers[node] = {}
                 
-                for polyId, poly in enumerate(nodeMultOptimizer.potentialSolutions):
-                    nodeMultOptimizers[node][polyId] = poly
-                    for key in poly.reducedKeys:
-                        if not key in reducedKey2node2poly:
-                            reducedKey2node2poly[key] = {}
+                for poly_id, poly in enumerate(node_mult_optimizer.potential_solutions):
+                    node_mult_optimizers[node][poly_id] = poly
+                    for key in poly.reduced_keys:
+                        if not key in reduced_key_to_node_to_poly:
+                            reduced_key_to_node_to_poly[key] = {}
                             
-                        if not node in reducedKey2node2poly[key]:
-                            reducedKey2node2poly[key][node] = set([])
+                        if not node in reduced_key_to_node_to_poly[key]:
+                            reduced_key_to_node_to_poly[key][node] = set([])
                         
-                        reducedKey2node2poly[key][node].add(polyId)
+                        reduced_key_to_node_to_poly[key][node].add(poly_id)
                         
 #            else:
 #                pass
                 
-        availableNodes = set( nodeMultOptimizers.keys() )
-        actualCluster = None
+        available_nodes = set( node_mult_optimizers.keys() )
+        actual_cluster = None
 #        stats = defaultdict(int)
 #        print("saldsal")
-#        for key in reducedKey2node2poly:
-#            stats[ len(reducedKey2node2poly[key]  ) ] += 1
-#            if len(reducedKey2node2poly[key]) > 10:
+#        for key in reduced_key_to_node_to_poly:
+#            stats[ len(reduced_key_to_node_to_poly[key]  ) ] += 1
+#            if len(reduced_key_to_node_to_poly[key]) > 10:
 #                print(key)
             
 #        print("lo kurwa")
@@ -634,819 +634,819 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
         
         queue = []
 #        print("Do ogarniecia:")
-#        print(len(reducedKey2node2poly))
-        while reducedKey2node2poly:
+#        print(len(reduced_key_to_node_to_poly))
+        while reduced_key_to_node_to_poly:
             
-            if actualCluster == None:
+            if actual_cluster == None:
 #                print("zaczynam nowy klaster")
-                selectedNode = list(nodeMultOptimizers.keys())[0]
-                selectedPoly = list(nodeMultOptimizers[selectedNode].keys())[0]
+                selected_node = list(node_mult_optimizers.keys())[0]
+                selected_poly = list(node_mult_optimizers[selected_node].keys())[0]
                 
-                actualCluster = PotentialFormMult()
-                seed = nodeMultOptimizers[selectedNode][selectedPoly]
-                queue = [ ( selectedNode, seed) ]
+                actual_cluster = PotentialFormMult()
+                seed = node_mult_optimizers[selected_node][selected_poly]
+                queue = [ ( selected_node, seed) ]
                 
-                del nodeMultOptimizers[selectedNode][selectedPoly]
-                if not nodeMultOptimizers[selectedNode]:
-                    del nodeMultOptimizers[selectedNode]
+                del node_mult_optimizers[selected_node][selected_poly]
+                if not node_mult_optimizers[selected_node]:
+                    del node_mult_optimizers[selected_node]
                     
-                for key in seed.reducedKeys:
-#                    print(key, selectedNode, selectedPoly)
-                    reducedKey2node2poly[key][selectedNode].remove(selectedPoly)
+                for key in seed.reduced_keys:
+#                    print(key, selected_node, selected_poly)
+                    reduced_key_to_node_to_poly[key][selected_node].remove(selected_poly)
                     
-                    if  not reducedKey2node2poly[key][selectedNode]:
-                        del reducedKey2node2poly[key][selectedNode]
+                    if  not reduced_key_to_node_to_poly[key][selected_node]:
+                        del reduced_key_to_node_to_poly[key][selected_node]
                         
-                    if not reducedKey2node2poly[key]:
-                        del reducedKey2node2poly[key]
+                    if not reduced_key_to_node_to_poly[key]:
+                        del reduced_key_to_node_to_poly[key]
                 
-            usedNodes = set([])
+            used_nodes = set([])
             
             while queue:
-                node, newSeed = queue.pop()
-                usedNodes.add(node)
-                keys2investigate = actualCluster.allReducedKeys | newSeed.reducedKeys
-                actualCluster = mergePotentialFormMultWithDivisiblePolynomial(actualCluster, newSeed, node)
+                node, new_seed = queue.pop()
+                used_nodes.add(node)
+                keys_to_investigate = actual_cluster.all_reduced_keys | new_seed.reduced_keys
+                actual_cluster = merge_potential_form_mult_with_divisible_polynomial(actual_cluster, new_seed, node)
                 
                 
-                for key in keys2investigate:
-                    if key in reducedKey2node2poly:
-                        nodes2intesigate = list(reducedKey2node2poly[key].keys())
+                for key in keys_to_investigate:
+                    if key in reduced_key_to_node_to_poly:
+                        nodes_to_investigate = list(reduced_key_to_node_to_poly[key].keys())
                     else:
                         continue
                         
-                    for newNode in nodes2intesigate:
-                        if newNode in usedNodes:
+                    for new_node in nodes_to_investigate:
+                        if new_node in used_nodes:
                             continue
                         
-                        selectedPolyId = reducedKey2node2poly[key][newNode].pop()
+                        selected_poly_id = reduced_key_to_node_to_poly[key][new_node].pop()
                             
-#                        print(newNode, selectedPolyId)
-                        selectedPoly = nodeMultOptimizers[newNode][selectedPolyId]
-                        del nodeMultOptimizers[newNode][selectedPolyId]
-                        if not nodeMultOptimizers[newNode]:
-                            del nodeMultOptimizers[newNode]
+#                        print(new_node, selected_poly_id)
+                        selected_poly = node_mult_optimizers[new_node][selected_poly_id]
+                        del node_mult_optimizers[new_node][selected_poly_id]
+                        if not node_mult_optimizers[new_node]:
+                            del node_mult_optimizers[new_node]
                             
-                        for key2delete in selectedPoly.reducedKeys:
-                            reducedKey2node2poly[key2delete][newNode].discard(selectedPolyId)
+                        for key_to_delete in selected_poly.reduced_keys:
+                            reduced_key_to_node_to_poly[key_to_delete][new_node].discard(selected_poly_id)
                             
-                            if not reducedKey2node2poly[key2delete][newNode]:
-                                del reducedKey2node2poly[key2delete][newNode]
+                            if not reduced_key_to_node_to_poly[key_to_delete][new_node]:
+                                del reduced_key_to_node_to_poly[key_to_delete][new_node]
                                 
-                            if not reducedKey2node2poly[key2delete]:
-                                del reducedKey2node2poly[key2delete]
+                            if not reduced_key_to_node_to_poly[key_to_delete]:
+                                del reduced_key_to_node_to_poly[key_to_delete]
                             
-                        queue.append( (newNode, selectedPoly) )
-#                        usedNodes.add(newNode)
+                        queue.append( (new_node, selected_poly) )
+#                        used_nodes.add(new_node)
                 
-            self.potentialFormsMult.append(actualCluster)
-            actualCluster = None
+            self.potential_forms_mult.append(actual_cluster)
+            actual_cluster = None
 #                print("queue sieze: ", len(queue))
             
-        print("After clustering: ", len(self.potentialFormsMult))
+        print("After clustering: ", len(self.potential_forms_mult))
                 
         
-    def calculateReducedForms(self):
+    def calculate_reduced_forms(self):
         pass
     
-    def updatePotentialFormsMult(self):
+    def update_potential_forms_mult(self):
         pass
         
-    def greedySchemeGlobal(self):
+    def greedy_scheme_global(self):
         self.log("Greedy scheme atom sum: start")
-        self.nodes2expand = self.prepareToExpandOutputNodes()
+        self.nodes_to_expand = self.prepare_to_expand_output_nodes()
         #od razu ogarnac monomiany?
         
 #        while True:
         for i in range(20):
-            if len(self.nodes2expand) == 0:
+            if len(self.nodes_to_expand) == 0:
                 print("wierzcholki do ekspancji wyczerpane")
                 break
             
-            self.initPotentialFormsAdd()
-            self.initPotentialFormsMult()
+            self.init_potential_forms_add()
+            self.init_potential_forms_mult()
             
-            maxAddProfit = 0
-            bestAddForm = None
-            addClusterKey = None
+            max_add_profit = 0
+            best_add_form = None
+            add_cluster_key = None
             rl2form = None
             rl2nodes = None
             
-            for key in self.potentialFormsAdd:
-                maxProfit, bestKey, reducedLocal2form, reducedLocal2nodes = self.potentialFormsAdd[key].getMaximumProfitForm(self.key2uniqueOperatorNodes, {}, self.graph)
+            for key in self.potential_forms_add:
+                max_profit, best_key, reduced_local_to_form, reduced_local_to_nodes = self.potential_forms_add[key].get_maximum_profit_form(self.key_to_unique_operator_nodes, {}, self.graph)
     
-                if maxProfit > maxAddProfit:
+                if max_profit > max_add_profit:
 #                    print("zysk")
-                    maxAddProfit = maxProfit
-                    bestAddForm = key
-                    addClusterKey = bestKey
-                    rl2form = reducedLocal2form
-                    rl2nodes = reducedLocal2nodes
+                    max_add_profit = max_profit
+                    best_add_form = key
+                    add_cluster_key = best_key
+                    rl2form = reduced_local_to_form
+                    rl2nodes = reduced_local_to_nodes
                     
                     
-            maxMultProfit = 0
-            bestPotForm = None
+            max_mult_profit = 0
+            best_pot_form = None
             stats = defaultdict(int)
-            for potForm in self.potentialFormsMult:
-                newMultProfit = potForm.calcProfit()
-#                newMultProfit = len(potForm.usedNodes)
-                stats[ len(potForm.usedNodes) ] += 1
-                if newMultProfit > maxMultProfit:
-                    maxMultProfit = newMultProfit
-                    bestPotForm = potForm
+            for pot_form in self.potential_forms_mult:
+                new_mult_profit = pot_form.calc_profit()
+#                new_mult_profit = len(pot_form.used_nodes)
+                stats[ len(pot_form.used_nodes) ] += 1
+                if new_mult_profit > max_mult_profit:
+                    max_mult_profit = new_mult_profit
+                    best_pot_form = pot_form
                     
             print("STATSY!")
             print(stats)
-            if maxAddProfit == 0 and maxMultProfit == 0:
+            if max_add_profit == 0 and max_mult_profit == 0:
                 print("brak profitu!")
                 break
             
-#            if False in self.nodes2expand:
+#            if False in self.nodes_to_expand:
 #                print("dziwne rzeczy przed usem")
                 
-            print("add vs mult ", maxAddProfit, maxMultProfit)
-            if maxAddProfit > maxMultProfit and False:
-                self.usePotentialFormAdd(bestAddForm,addClusterKey, rl2form, rl2nodes )
+            print("add vs mult ", max_add_profit, max_mult_profit)
+            if max_add_profit > max_mult_profit and False:
+                self.use_potential_form_add(best_add_form,add_cluster_key, rl2form, rl2nodes )
             else:
                 print("len formy mult")
-                print(len(bestPotForm.usedNodes))
-                self.usePotentialFormMult( bestPotForm )
+                print(len(best_pot_form.used_nodes))
+                self.use_potential_form_mult( best_pot_form )
             
-#            if False in self.nodes2expand:
+#            if False in self.nodes_to_expand:
 #                print("dziwne rzeczy po usie")
             
-#        self.checkForCycles("przed greedy expandem")
-        for node in self.nodes2expand:
-            self.greedyExpandSum(node)
+#        self.check_for_cycles("przed greedy expandem")
+        for node in self.nodes_to_expand:
+            self.greedy_expand_sum(node)
             
-#        self.checkForCycles("lol")
+#        self.check_for_cycles("lol")
         
         
-    def usePotentialFormAdd(self, potentialFormKey, clusterKey, rl2form, rl2nodes):
+    def use_potential_form_add(self, potential_form_key, cluster_key, rl2form, rl2nodes):
         print("wykorzystuje znaleziony klaster sumy")
-#        self.checkForCycles("usePotentialFormAdd: start")
-        selectedPotentialForm = self.potentialFormsAdd[potentialFormKey]
+#        self.check_for_cycles("use_potential_form_add: start")
+        selected_potential_form = self.potential_forms_add[potential_form_key]
         #znalezienie dobrego wierzcholka zrodloego
         print("Znaleziona forma do wyciagniecia: ")
-        print( rl2form[clusterKey].subforms )
+        print( rl2form[cluster_key].subforms )
         print("wielkosc klastera: ")
         
-        sourceNode = None
-        need2generateSource = True
+        source_node = None
+        need_to_generate_source = True
         scale = 1
-        nodes2transform = rl2nodes[clusterKey]
-        print(len(nodes2transform))
+        nodes_to_transform = rl2nodes[cluster_key]
+        print(len(nodes_to_transform))
         
-        if clusterKey in self.key2uniqueOperatorNodes:
-            sourceNode = self.key2uniqueOperatorNodes[clusterKey]
-            need2generateSource = False
+        if cluster_key in self.key_to_unique_operator_nodes:
+            source_node = self.key_to_unique_operator_nodes[cluster_key]
+            need_to_generate_source = False
             print("wierzcholek do uzycia")
             
-            if sourceNode in nodes2transform:
+            if source_node in nodes_to_transform:
                 print("wierzcholek zrodlowy wsrod transformowanych!")
-                nodes2transform.remove(sourceNode)
+                nodes_to_transform.remove(source_node)
             
-        elif clusterKey in rl2nodes:
-            sources = rl2nodes[clusterKey]
+        elif cluster_key in rl2nodes:
+            sources = rl2nodes[cluster_key]
             
             #zrodlo bez skalowania
             for s in sources:
                 form = CanonicalForm()
-                form.subforms = selectedPotentialForm.node2subforms[s]
+                form.subforms = selected_potential_form.node_to_subforms[s]
                 
-                if form.generateKey() == clusterKey:
+                if form.generate_key() == cluster_key:
                     print("jest git")
-                    sourceNode = s
+                    source_node = s
                     sources.remove(s)
                     break
             else:    
                 s = sources.pop()
                 form = CanonicalForm()
-                form.subforms = selectedPotentialForm.node2subforms[s]
+                form.subforms = selected_potential_form.node_to_subforms[s]
                 
-                subKey = list(form.subforms.keys()).pop()
+                sub_key = list(form.subforms.keys()).pop()
                 
-                scale = form.subforms[subKey] // rl2form[clusterKey].subforms[subKey] 
+                scale = form.subforms[sub_key] // rl2form[cluster_key].subforms[sub_key] 
                 if scale < 1:
                     raise Exception("Scaling node less than 1!")
-                sourceNode = s
+                source_node = s
                 print("Wierzcholek ze skalowaniem")
-                print(form.subforms[subKey] , rl2form[clusterKey].subforms[subKey] )
+                print(form.subforms[sub_key] , rl2form[cluster_key].subforms[sub_key] )
                 print(scale)
-#                if form.generateKey() != potentialFormKey:
+#                if form.generate_key() != potential_form_key:
 #                    raise Exception("Error while generating source node")
                 
-        print("generacje zrodla: ", need2generateSource)
+        print("generacje zrodla: ", need_to_generate_source)
         print("skalowanie", scale)
-        if need2generateSource:
+        if need_to_generate_source:
             if scale == 1:
-                self.nodes2expand.remove( sourceNode )
-                self.graph.nodes[sourceNode]["operator"] = "+"
-                self.graph.nodes[sourceNode]["fix"] = "infix"
-                newCanonicalForm = subtractForms( self.graph.nodes[sourceNode]["form"], rl2form[clusterKey] )
-                newNode, alreadyExisting = self.insertNewOperatorBottomUp( "unk", sourceNode, newCanonicalForm )
+                self.nodes_to_expand.remove( source_node )
+                self.graph.nodes[source_node]["operator"] = "+"
+                self.graph.nodes[source_node]["fix"] = "infix"
+                new_canonical_form = subtract_forms( self.graph.nodes[source_node]["form"], rl2form[cluster_key] )
+                new_node, already_existing = self.insert_new_operator_bottom_up( "unk", source_node, new_canonical_form )
                 
-                if not alreadyExisting:
-                    self.nodes2expand.add(newNode)
+                if not already_existing:
+                    self.nodes_to_expand.add(new_node)
                 
-                sourceNode, rfAlreadyExisting = self.insertNewOperatorBottomUp( "unk", sourceNode, rl2form[clusterKey] )
-                if rfAlreadyExisting:
+                source_node, rf_already_existing = self.insert_new_operator_bottom_up( "unk", source_node, rl2form[cluster_key] )
+                if rf_already_existing:
                     raise Exception("This node should not exists until now!")
                 else:
-                    self.nodes2expand.add(sourceNode)
+                    self.nodes_to_expand.add(source_node)
             else:
-                reducedForm = rl2form[clusterKey]
-                fullForm = CanonicalForm()
+                reduced_form = rl2form[cluster_key]
+                full_form = CanonicalForm()
                 
-                for key in reducedForm.subforms:
-                    fullForm.subforms[key] = scale * reducedForm.subforms[key]
+                for key in reduced_form.subforms:
+                    full_form.subforms[key] = scale * reduced_form.subforms[key]
                 
-                self.nodes2expand.remove( sourceNode )
-                self.graph.nodes[sourceNode]["operator"] = "+"
-                self.graph.nodes[sourceNode]["fix"] = "infix"
-                newCanonicalForm = subtractForms( self.graph.nodes[sourceNode]["form"], fullForm )
-                newNode, alreadyExisting = self.insertNewOperatorBottomUp( "unk", sourceNode, newCanonicalForm )
+                self.nodes_to_expand.remove( source_node )
+                self.graph.nodes[source_node]["operator"] = "+"
+                self.graph.nodes[source_node]["fix"] = "infix"
+                new_canonical_form = subtract_forms( self.graph.nodes[source_node]["form"], full_form )
+                new_node, already_existing = self.insert_new_operator_bottom_up( "unk", source_node, new_canonical_form )
                 
-                if not alreadyExisting:
-                    self.nodes2expand.add(newNode)
+                if not already_existing:
+                    self.nodes_to_expand.add(new_node)
                 
-                fullFormNode, fullAlreadyExisting = self.insertNewOperatorBottomUp( "*", sourceNode, fullForm )
+                full_form_node, full_already_existing = self.insert_new_operator_bottom_up( "*", source_node, full_form )
                 
-                if fullAlreadyExisting:
+                if full_already_existing:
                     raise Exception("Full form exists: correct behauvior not implemented")
                     
-                scaleForm = self.createIntegerCanonical(scale)
-                scaleNode = self.nodeFromCanonical(scaleForm)
+                scale_form = self.create_integer_canonical(scale)
+                scale_node = self.node_from_canonical(scale_form)
                 
-                if scaleNode == None:
-                    self.createIntegerForm(str(scale), scale)
-                    scaleNode = str(scale)
+                if scale_node == None:
+                    self.create_integer_form(str(scale), scale)
+                    scale_node = str(scale)
                     
-#                self.graph.add_edge( scaleNode, fullFormNode, fold = 1)
-                self.addEdgeOrIncreaseFold(scaleNode, fullFormNode)
+#                self.graph.add_edge( scale_node, full_form_node, fold = 1)
+                self.add_edge_or_increase_fold(scale_node, full_form_node)
                 
-                sourceNode, rfAlreadyExisting = self.insertNewOperatorBottomUp( "unk", fullFormNode, rl2form[clusterKey] )
+                source_node, rf_already_existing = self.insert_new_operator_bottom_up( "unk", full_form_node, rl2form[cluster_key] )
                 
-                if not rfAlreadyExisting:
-                    self.nodes2expand.add(sourceNode)
+                if not rf_already_existing:
+                    self.nodes_to_expand.add(source_node)
             
-#        self.checkForCycles("usePotentialFormAdd: po generacji zrodla "+str(need2generateSource))
+#        self.check_for_cycles("use_potential_form_add: po generacji zrodla "+str(need_to_generate_source))
         
         
-        form2insert = rl2form[clusterKey]
-        selectedKey = list(form2insert.subforms.keys())[0]
-        for n in nodes2transform:
-            self.nodes2expand.remove(n)
+        form_to_insert = rl2form[cluster_key]
+        selected_key = list(form_to_insert.subforms.keys())[0]
+        for n in nodes_to_transform:
+            self.nodes_to_expand.remove(n)
             
-            scale = selectedPotentialForm.node2subforms[n][selectedKey] // form2insert.subforms[selectedKey]
+            scale = selected_potential_form.node_to_subforms[n][selected_key] // form_to_insert.subforms[selected_key]
             self.graph.nodes[n]["operator"] = "+"
             self.graph.nodes[n]["fix"] = "infix"
                 
             if scale == 1:
-                newForm = subtractForms(self.graph.nodes[n]["form"], form2insert)
+                new_form = subtract_forms(self.graph.nodes[n]["form"], form_to_insert)
                 
-                restNode, restExisting = self.insertNewOperatorBottomUp( "unk", n, newForm )
-                if not restExisting:
-                    self.nodes2expand.add(restNode)
+                rest_node, rest_existing = self.insert_new_operator_bottom_up( "unk", n, new_form )
+                if not rest_existing:
+                    self.nodes_to_expand.add(rest_node)
                     
-                self.addEdgeOrIncreaseFold(sourceNode, n)
+                self.add_edge_or_increase_fold(source_node, n)
                 
                 
             else:
-                fullForm = CanonicalForm()
+                full_form = CanonicalForm()
                 
-                for key in form2insert.subforms:
-                    fullForm.subforms[key] = scale * form2insert.subforms[key]
+                for key in form_to_insert.subforms:
+                    full_form.subforms[key] = scale * form_to_insert.subforms[key]
                     
-                restForm =subtractForms(self.graph.nodes[n]["form"], fullForm)
+                rest_form =subtract_forms(self.graph.nodes[n]["form"], full_form)
                 
-                restNode, restExisting = self.insertNewOperatorBottomUp( "unk", n, restForm )
-                if not restExisting:
-                    self.nodes2expand.add(restNode)  
+                rest_node, rest_existing = self.insert_new_operator_bottom_up( "unk", n, rest_form )
+                if not rest_existing:
+                    self.nodes_to_expand.add(rest_node)  
                     
-                scaledNode, scaledExists = self.insertNewOperatorBottomUp( "*", n, fullForm )
+                scaled_node, scaled_exists = self.insert_new_operator_bottom_up( "*", n, full_form )
                 
-                if scaledExists:
+                if scaled_exists:
                     continue
                 
-                scaleForm = self.createIntegerCanonical(scale)
-                scaleNode = self.nodeFromCanonical(scaleForm)
+                scale_form = self.create_integer_canonical(scale)
+                scale_node = self.node_from_canonical(scale_form)
                 
-                if scaleNode == None:
-                    self.createIntegerForm(str(scale), scale)
-                    scaleNode = str(scale)
+                if scale_node == None:
+                    self.create_integer_form(str(scale), scale)
+                    scale_node = str(scale)
                     
-                self.addEdgeOrIncreaseFold(scaleNode, scaledNode)
-                self.addEdgeOrIncreaseFold(sourceNode, scaledNode)
+                self.add_edge_or_increase_fold(scale_node, scaled_node)
+                self.add_edge_or_increase_fold(source_node, scaled_node)
                 
-#        self.checkForCycles("usePotentialFormAdd: finish ")
+#        self.check_for_cycles("use_potential_form_add: finish ")
         
-    def greedyGlobalIteration(self):
+    def greedy_global_iteration(self):
         pass
 
                 
-    def getMostCommonAtom(self, node, form, subformKey2atomDistribution,  atomDistribution = None):
-        atomsOccurence = defaultdict(int)
+    def get_most_common_atom(self, node, form, subform_key_to_atom_distribution,  atom_distribution = None):
+        atoms_occurrence = defaultdict(int)
         
-        for subKey in form.subforms:
-            for atom in subformKey2atomDistribution[subKey]:
-                atomsOccurence[atom] += 1
+        for sub_key in form.subforms:
+            for atom in subform_key_to_atom_distribution[sub_key]:
+                atoms_occurrence[atom] += 1
                 
-        if len(atomsOccurence) == 0 and len(form.subforms) == 1:
-            subformKey = list( form.subforms.keys() )[0]
-            coeff = form.subforms[subformKey]
-            self.createIntegerForm(node, coeff)
+        if len(atoms_occurrence) == 0 and len(form.subforms) == 1:
+            subform_key = list( form.subforms.keys() )[0]
+            coeff = form.subforms[subform_key]
+            self.create_integer_form(node, coeff)
             self.graph.nodes[node]["kind"] = "integer"
             self.graph.nodes[node]["variable"] = str(coeff)
             return
                 
-        if len(atomsOccurence) == 1 and len(form.subforms) == 1:
+        if len(atoms_occurrence) == 1 and len(form.subforms) == 1:
             
-            subformKey = list( form.subforms.keys() )[0]
-            primeKey =  list( atomsOccurence.keys() )[0] 
+            subform_key = list( form.subforms.keys() )[0]
+            prime_key =  list( atoms_occurrence.keys() )[0] 
             
-            atomPower = subformKey2atomDistribution[subformKey][primeKey]
-            primeNode = self.subformFactory.subformId2node[ primeKey ]
-            if atomPower == 1:
-                coeff = form.subforms[subformKey]
+            atom_power = subform_key_to_atom_distribution[subform_key][prime_key]
+            prime_node = self.subform_factory.subform_id_to_node[ prime_key ]
+            if atom_power == 1:
+                coeff = form.subforms[subform_key]
                 if self.debug:
                     print("znaleziono forma skladajaca sie z dokladnie jednego atomu")
-                    print(primeKey)
+                    print(prime_key)
                     print("z wspolczynnikiem: ", coeff)
                 
-                if primeKey == 1:
+                if prime_key == 1:
                     raise Exception("Node with subform key equal to one!")
-#                    self.createIntegerForm(node, coeff)
+#                    self.create_integer_form(node, coeff)
 #                    self.graph.nodes[node]["kind"] = "integer"
                     
 #                if coeff == 1:
 #                    return
                 
-                nodeName = str(coeff)
-                if not nodeName in self.graph.nodes:
-                    self.graph.add_node(nodeName, variable = nodeName, kind = "integer", level = 0)
-                    self.createIntegerForm(nodeName, coeff)
+                node_name = str(coeff)
+                if not node_name in self.graph.nodes:
+                    self.graph.add_node(node_name, variable = node_name, kind = "integer", level = 0)
+                    self.create_integer_form(node_name, coeff)
                     
                 self.graph.nodes[node]["operator"] = "*"
                 self.graph.nodes[node]["fix"] = "infix"
                 self.graph.nodes[node]["symmetric"] = True
 
-                self.addEdgeOrIncreaseFold(nodeName, node)
+                self.add_edge_or_increase_fold(node_name, node)
                 
-                if not primeNode in self.graph.nodes:
-                    print("nie znaleziono formy pierwszej w grafie! ", primeKey)
+                if not prime_node in self.graph.nodes:
+                    print("nie znaleziono formy pierwszej w grafie! ", prime_key)
                     raise Exception("nie znaleziono formy pierwszej w grafie! ")
                     
                 
                 
-                self.addEdgeOrIncreaseFold(primeNode, node)
+                self.add_edge_or_increase_fold(prime_node, node)
                 return
 
-        if not atomsOccurence:
+        if not atoms_occurrence:
             return None
             
-        return sorted(atomsOccurence.items(), key=lambda item: item[1])[-1][0]
+        return sorted(atoms_occurrence.items(), key=lambda item: item[1])[-1][0]
         
-    def devideFormByAtom(self, node, form, mostCommonAtom, subformKey2atomDistribution):
-        devidedSubforms = {}
-        devidedAtomDistribution = {}
-        restSubforms = {}
-        restAtomDistribution = {}
-        quotientSubforms = {}
-        quotientAtomDistribution = {}
+    def divide_form_by_atom(self, node, form, most_common_atom, subform_key_to_atom_distribution):
+        divided_subforms = {}
+        divided_atom_distribution = {}
+        rest_subforms = {}
+        rest_atom_distribution = {}
+        quotient_subforms = {}
+        quotient_atom_distribution = {}
         
-        for subKey in subformKey2atomDistribution:
-            atomDistribution = subformKey2atomDistribution[subKey]
-            if mostCommonAtom in atomDistribution:
-                quotientAtomDistribution[ subKey ] = deepcopy(atomDistribution)
-                atomDistribution[mostCommonAtom] -= 1
-                newKey = subKey//mostCommonAtom
-                if atomDistribution[mostCommonAtom] == 0:
-                    del atomDistribution[mostCommonAtom]
+        for sub_key in subform_key_to_atom_distribution:
+            atom_distribution = subform_key_to_atom_distribution[sub_key]
+            if most_common_atom in atom_distribution:
+                quotient_atom_distribution[ sub_key ] = deepcopy(atom_distribution)
+                atom_distribution[most_common_atom] -= 1
+                new_key = sub_key//most_common_atom
+                if atom_distribution[most_common_atom] == 0:
+                    del atom_distribution[most_common_atom]
                     
-                if newKey in devidedAtomDistribution:
-                    devidedSubforms[newKey] += form.subforms[subKey]
+                if new_key in divided_atom_distribution:
+                    divided_subforms[new_key] += form.subforms[sub_key]
                 else:
-                    devidedAtomDistribution[newKey] = atomDistribution
-                    devidedSubforms[newKey] = form.subforms[subKey]
+                    divided_atom_distribution[new_key] = atom_distribution
+                    divided_subforms[new_key] = form.subforms[sub_key]
                     
-                if subKey in quotientSubforms:
+                if sub_key in quotient_subforms:
                     raise Exception("Subform already exists in quotient!")
                     
-                quotientSubforms[subKey] = form.subforms[subKey]
+                quotient_subforms[sub_key] = form.subforms[sub_key]
             else:
-                if subKey in restAtomDistribution:
+                if sub_key in rest_atom_distribution:
                     raise Exception("Subform already exists in rest!")
                 
-                restAtomDistribution[subKey] = atomDistribution
-                restSubforms[subKey] = form.subforms[subKey]
+                rest_atom_distribution[sub_key] = atom_distribution
+                rest_subforms[sub_key] = form.subforms[sub_key]
                 
         self.graph.nodes[node]["symmetric"] = True
         self.graph.nodes[node]["fix"] = "infix"
         
-        devidedForm = CanonicalForm()
-        devidedForm.subforms = devidedSubforms
+        divided_form = CanonicalForm()
+        divided_form.subforms = divided_subforms
         
         
         
-        quotientForm = CanonicalForm()
-        quotientForm.subforms = quotientSubforms
+        quotient_form = CanonicalForm()
+        quotient_form.subforms = quotient_subforms
         
-        return devidedForm, devidedAtomDistribution, quotientForm, quotientAtomDistribution, restSubforms, restAtomDistribution
+        return divided_form, divided_atom_distribution, quotient_form, quotient_atom_distribution, rest_subforms, rest_atom_distribution
     
-    def greedyExpand(self, node, atomDistribution = None):    
+    def greedy_expand(self, node, atom_distribution = None):    
         if self.debug:
             print("######################")
                   
         form = self.graph.nodes[node]["form"]
 
-        subformKey2atomDistribution = generateSubKey2AtomDist(form, self.subformFactory.primes, atomDistribution)
-        mostCommonAtom = self.getMostCommonAtom(node, form, subformKey2atomDistribution, atomDistribution)
+        subform_key_to_atom_distribution = generate_sub_key_to_atom_dist(form, self.subform_factory.primes, atom_distribution)
+        most_common_atom = self.get_most_common_atom(node, form, subform_key_to_atom_distribution, atom_distribution)
         
-        if mostCommonAtom == None:
+        if most_common_atom == None:
             return
         
 #        if self.debug:
 #            print("ilosc cubow: ",len(form.subforms))
 #            print("postac cubow: ",form.subforms)
-#            print("wystepowanie atomow",atomsOccurence)
-#            print("wybrany dzielnik", mostCommonAtom)
+#            print("wystepowanie atomow",atoms_occurrence)
+#            print("wybrany dzielnik", most_common_atom)
         
-        dividerAtomNode = self.subformFactory.subformId2node[mostCommonAtom]
-        devidedForm, devidedAtomDistribution, quotientForm, quotientAtomDistribution, restSubforms, restAtomDistribution = self.devideFormByAtom( node, form, mostCommonAtom, subformKey2atomDistribution)
+        divider_atom_node = self.subform_factory.subform_id_to_node[most_common_atom]
+        divided_form, divided_atom_distribution, quotient_form, quotient_atom_distribution, rest_subforms, rest_atom_distribution = self.divide_form_by_atom( node, form, most_common_atom, subform_key_to_atom_distribution)
 
         
-        if not "kind" in self.graph.nodes[dividerAtomNode]:
+        if not "kind" in self.graph.nodes[divider_atom_node]:
             raise Exception( "Devider atom not found in graph!!!" )
         
-        if not restSubforms:            
+        if not rest_subforms:            
             if self.debug:
                 print("nie ma reszty z dzielenia")
                 print( "Wprowadzam nowa krawedz od:" )
-                print( dividerAtomNode )
-                print( self.graph.nodes[dividerAtomNode]["form"].subforms )            
+                print( divider_atom_node )
+                print( self.graph.nodes[divider_atom_node]["form"].subforms )            
                 print("Wprowadzam nowy wierzcholek dla formy")
-                print(devidedForm.subforms)
+                print(divided_form.subforms)
             self.graph.nodes[node]["operator"] = "*"
-            self.addEdgeOrIncreaseFold(dividerAtomNode, node)
+            self.add_edge_or_increase_fold(divider_atom_node, node)
             #tu jest blad!
-            newNode, presentInGraph = self.insertNewOperatorBottomUp("unkNoRest", node, devidedForm)
-            if devidedForm.subforms == { 5 : 1 } and not presentInGraph:
+            new_node, present_in_graph = self.insert_new_operator_bottom_up("unk_no_rest", node, divided_form)
+            if divided_form.subforms == { 5 : 1 } and not present_in_graph:
                 print("nie rozpoznaje form atomowych")
 
-            if not presentInGraph:
+            if not present_in_graph:
                 if self.debug:
                     print("Greedy expand dla nowego wierzcholka")
-                self.greedyExpand(newNode, devidedAtomDistribution)
+                self.greedy_expand(new_node, divided_atom_distribution)
         else:
             if self.debug:
                 print("jest reszta z dzielenia")
             self.graph.nodes[node]["operator"] = "+"
-            restForm = CanonicalForm()
-            restForm.subforms = restSubforms
-            restNode, presentInGraph = self.insertNewOperatorBottomUp("unkRest", node, restForm)
-            if not presentInGraph:
-                self.greedyExpand(restNode, restAtomDistribution)
+            rest_form = CanonicalForm()
+            rest_form.subforms = rest_subforms
+            rest_node, present_in_graph = self.insert_new_operator_bottom_up("unk_rest", node, rest_form)
+            if not present_in_graph:
+                self.greedy_expand(rest_node, rest_atom_distribution)
 
-            quotientNode, presentInGraph = self.insertNewOperatorBottomUp("*", node, quotientForm )
-            if not presentInGraph:
-                self.greedyExpand( quotientNode, quotientAtomDistribution )
+            quotient_node, present_in_graph = self.insert_new_operator_bottom_up("*", node, quotient_form )
+            if not present_in_graph:
+                self.greedy_expand( quotient_node, quotient_atom_distribution )
             
     
-    def checkForCycles(self, message, form2print = None):
-        cyclesList = list(nx.simple_cycles(self.graph))
+    def check_for_cycles(self, message, form_to_print = None):
+        cycles_list = list(nx.simple_cycles(self.graph))
         
-        if cyclesList:
+        if cycles_list:
             print("Cykl pojawił sie po")
             print(message)
-            if form2print:
+            if form_to_print:
                 print("po dodaniu wierzcholka dla formy:")
-                print(form2print.subforms)
+                print(form_to_print.subforms)
             plt.figure()
-            graph = nx.subgraph(self.graph, cyclesList[0])
+            graph = nx.subgraph(self.graph, cycles_list[0])
             layout = nx.spring_layout(graph)
             nx.draw_networkx(graph, layout)
             raise Exception("cykl kurwa")
         
     
-    def greedyExpandSum(self, node):
+    def greedy_expand_sum(self, node):
         form = self.graph.nodes[node]["form"]
         
         if len(form.subforms) == 1:
-            self.greedyExpand(node)
-#            self.checkForCycles("stary greedy expand")
+            self.greedy_expand(node)
+#            self.check_for_cycles("stary greedy expand")
             return
         
-        nodeOptimizer = NodeOptimizer(form, self.scrLog, self.key2uniqueOperatorNodes)
-#        quotientForm, dividerForm, divisibleForm, restForm  = nodeOptimizer.optimize()
-        optimizationResult = nodeOptimizer.optimize()
+        node_optimizer = NodeOptimizer(form, self.scr_log, self.key_to_unique_operator_nodes)
+#        quotient_form, divider_form, divisible_form, rest_form  = node_optimizer.optimize()
+        optimization_result = node_optimizer.optimize()
         self.graph.nodes[node]["symmetric"] = True
         self.graph.nodes[node]["fix"] = "infix"
         
-        if not optimizationResult.dividingWasPossible:
+        if not optimization_result.dividing_was_possible:
             self.graph.nodes[node]["operator"] = "+"
-            for relPrime in optimizationResult.relativelyPrimes:
-                newNode, presentInGraph = self.insertNewOperatorBottomUp("unkRest", node, relPrime)
-                if not presentInGraph:
-                    self.greedyExpand(newNode)
+            for rel_prime in optimization_result.relatively_primes:
+                new_node, present_in_graph = self.insert_new_operator_bottom_up("unk_rest", node, rel_prime)
+                if not present_in_graph:
+                    self.greedy_expand(new_node)
                 
             return
         
-        quotientForm = optimizationResult.quotientForm
-        dividerForm = optimizationResult.deviderForm
-        divisibleForm = optimizationResult.divisibleForm
-        restForm = optimizationResult.remainderForm
+        quotient_form = optimization_result.quotient_form
+        divider_form = optimization_result.divider_form
+        divisible_form = optimization_result.divisible_form
+        rest_form = optimization_result.remainder_form
         
-#        for form in [ quotientForm, dividerForm, divisibleForm, restForm  ]:
+#        for form in [ quotient_form, divider_form, divisible_form, rest_form  ]:
 #            algebraicOne = True
-#            for subKey in form.subforms:
-#                if subKey != 1:
+#            for sub_key in form.subforms:
+#                if sub_key != 1:
 #                    algebraicOne = False
 #                    break
 #                
-#                if form.subforms[subKey] != 1:
+#                if form.subforms[sub_key] != 1:
 #                    algebraicOne = False
 #                    break
 #                
 #            if algebraicOne:
 #                raise Exception("Algebraic one detected!")
         
-        if restForm.subforms:
+        if rest_form.subforms:
             self.graph.nodes[node]["operator"] = "+"
-            restNode, presentInGraph = self.insertNewOperatorBottomUp("unkRest", node, restForm)
-#            self.checkForCycles("dodanie reszty")
-            if not presentInGraph:
-                self.greedyExpandSum(restNode)
+            rest_node, present_in_graph = self.insert_new_operator_bottom_up("unk_rest", node, rest_form)
+#            self.check_for_cycles("dodanie reszty")
+            if not present_in_graph:
+                self.greedy_expand_sum(rest_node)
                 
-            divisibleNode, presentInGraph = self.insertNewOperatorBottomUp("*", node, divisibleForm )
-#            self.checkForCycles("dodanie podzielnego wielomianu")
-            if not presentInGraph:
-                quotientNode, quotientPresentInGraph = self.insertNewOperatorBottomUp("unkRest", divisibleNode, quotientForm )
-#                self.checkForCycles("kurwa 1")
+            divisible_node, present_in_graph = self.insert_new_operator_bottom_up("*", node, divisible_form )
+#            self.check_for_cycles("dodanie podzielnego wielomianu")
+            if not present_in_graph:
+                quotient_node, quotient_present_in_graph = self.insert_new_operator_bottom_up("unk_rest", divisible_node, quotient_form )
+#                self.check_for_cycles("kurwa 1")
                 
-                if not quotientPresentInGraph:
-                    self.greedyExpandSum(quotientNode)
+                if not quotient_present_in_graph:
+                    self.greedy_expand_sum(quotient_node)
                     
-                dividerNode, dividerPresentInGraph = self.insertNewOperatorBottomUp("unkRest", divisibleNode, dividerForm )
-#                self.checkForCycles("kurwa 2")
-                if not dividerPresentInGraph:
-                    self.greedyExpandSum(dividerNode)
+                divider_node, divider_present_in_graph = self.insert_new_operator_bottom_up("unk_rest", divisible_node, divider_form )
+#                self.check_for_cycles("kurwa 2")
+                if not divider_present_in_graph:
+                    self.greedy_expand_sum(divider_node)
                 
         else:
             self.graph.nodes[node]["operator"] = "*"
             
-            quotientNode, quotientPresentInGraph = self.insertNewOperatorBottomUp("unkNoRest", node, quotientForm)
-#            self.checkForCycles("kurwa 3")
-            if not quotientPresentInGraph:
-                self.greedyExpandSum(quotientNode)
+            quotient_node, quotient_present_in_graph = self.insert_new_operator_bottom_up("unk_no_rest", node, quotient_form)
+#            self.check_for_cycles("kurwa 3")
+            if not quotient_present_in_graph:
+                self.greedy_expand_sum(quotient_node)
                 
-            dividerNode, dividerPresentInGraph = self.insertNewOperatorBottomUp("unkNoRest", node, dividerForm )
-#            self.checkForCycles("kurwa 4", dividerForm)
+            divider_node, divider_present_in_graph = self.insert_new_operator_bottom_up("unk_no_rest", node, divider_form )
+#            self.check_for_cycles("kurwa 4", divider_form)
             
-            if not dividerPresentInGraph:
-                self.greedyExpandSum(dividerNode)
+            if not divider_present_in_graph:
+                self.greedy_expand_sum(divider_node)
                 
-    def usePotentialFormMult(self, potentialForm):
-        for node in potentialForm.node2polynomialDecomposition:
-            quotientForm, dividerForm, divisibleForm, restForm = potentialForm.node2polynomialDecomposition[node].getForms()
-            self.expandMult( node, quotientForm, dividerForm, divisibleForm, restForm )
+    def use_potential_form_mult(self, potential_form):
+        for node in potential_form.node_to_polynomial_decomposition:
+            quotient_form, divider_form, divisible_form, rest_form = potential_form.node_to_polynomial_decomposition[node].get_forms()
+            self.expand_mult( node, quotient_form, divider_form, divisible_form, rest_form )
             
-    def expandMult(self, node, quotientForm, dividerForm, divisibleForm, restForm ):
+    def expand_mult(self, node, quotient_form, divider_form, divisible_form, rest_form ):
         
-#        for form in [ quotientForm, dividerForm, divisibleForm, restForm  ]:
+#        for form in [ quotient_form, divider_form, divisible_form, rest_form  ]:
 #            algebraicOne = True
-#            for subKey in form.subforms:
-#                if subKey != 1:
+#            for sub_key in form.subforms:
+#                if sub_key != 1:
 #                    algebraicOne = False
 #                    break
 #                
-#                if form.subforms[subKey] != 1:
+#                if form.subforms[sub_key] != 1:
 #                    algebraicOne = False
 #                    break
 #                
 #            if algebraicOne:
 #                raise Exception("Algebraic one detected!")
         
-        self.nodes2expand.remove(node)
-        if restForm.subforms:
+        self.nodes_to_expand.remove(node)
+        if rest_form.subforms:
             self.graph.nodes[node]["operator"] = "+"
-            restNode, presentInGraph = self.insertNewOperatorBottomUp("unkRest", node, restForm)
-#            self.checkForCycles("dodanie reszty")
-            if not presentInGraph:
-                self.nodes2expand.add(restNode)
+            rest_node, present_in_graph = self.insert_new_operator_bottom_up("unk_rest", node, rest_form)
+#            self.check_for_cycles("dodanie reszty")
+            if not present_in_graph:
+                self.nodes_to_expand.add(rest_node)
                 
-            divisibleNode, presentInGraph = self.insertNewOperatorBottomUp("*", node, divisibleForm )
-#            self.checkForCycles("dodanie podzielnego wielomianu")
-            if not presentInGraph:
-                quotientNode, quotientPresentInGraph = self.insertNewOperatorBottomUp("unkRest", divisibleNode, quotientForm )
-#                self.checkForCycles("kurwa 1")
+            divisible_node, present_in_graph = self.insert_new_operator_bottom_up("*", node, divisible_form )
+#            self.check_for_cycles("dodanie podzielnego wielomianu")
+            if not present_in_graph:
+                quotient_node, quotient_present_in_graph = self.insert_new_operator_bottom_up("unk_rest", divisible_node, quotient_form )
+#                self.check_for_cycles("kurwa 1")
                 
-                if not quotientPresentInGraph:
-                    self.nodes2expand.add( quotientNode )
+                if not quotient_present_in_graph:
+                    self.nodes_to_expand.add( quotient_node )
                     
-                dividerNode, dividerPresentInGraph = self.insertNewOperatorBottomUp("unkRest", divisibleNode, dividerForm )
-#                self.checkForCycles("kurwa 2")
-                if not dividerPresentInGraph:
-                    self.nodes2expand.add( dividerNode )
+                divider_node, divider_present_in_graph = self.insert_new_operator_bottom_up("unk_rest", divisible_node, divider_form )
+#                self.check_for_cycles("kurwa 2")
+                if not divider_present_in_graph:
+                    self.nodes_to_expand.add( divider_node )
                 
         else:
             self.graph.nodes[node]["operator"] = "*"
             
-            quotientNode, quotientPresentInGraph = self.insertNewOperatorBottomUp("unkNoRest", node, quotientForm)
-#            self.checkForCycles("kurwa 3")
-            if not quotientPresentInGraph:
-                self.nodes2expand.add(quotientNode)
-#                self.greedyExpandSum(quotientNode)
+            quotient_node, quotient_present_in_graph = self.insert_new_operator_bottom_up("unk_no_rest", node, quotient_form)
+#            self.check_for_cycles("kurwa 3")
+            if not quotient_present_in_graph:
+                self.nodes_to_expand.add(quotient_node)
+#                self.greedy_expand_sum(quotient_node)
                 
-            dividerNode, dividerPresentInGraph = self.insertNewOperatorBottomUp("unkNoRest", node, dividerForm )
-#            self.checkForCycles("kurwa 4", dividerForm)
+            divider_node, divider_present_in_graph = self.insert_new_operator_bottom_up("unk_no_rest", node, divider_form )
+#            self.check_for_cycles("kurwa 4", divider_form)
             
-            if not dividerPresentInGraph:
-                self.nodes2expand.add(dividerNode)
-#                self.greedyExpandSum(dividerNode)
+            if not divider_present_in_graph:
+                self.nodes_to_expand.add(divider_node)
+#                self.greedy_expand_sum(divider_node)
     
-    def findClusters(self):
+    def find_clusters(self):
         self.log("Searching for cluster start...")
         
-        totalNodes = 0
-        searchingStart = time()
-        maxClusterSize = 0
+        total_nodes = 0
+        searching_start = time()
+        max_cluster_size = 0
         
-        multClusters = self.findClusterSubgraphs(acceptableOperators = [ "*" ], acceptableKinds = [ "middle" ] )
-        plusClusters = self.findClusterSubgraphs(acceptableOperators = [ "+" ], acceptableKinds = [ "middle" ] )
+        mult_clusters = self.find_cluster_subgraphs(acceptable_operators = [ "*" ], acceptable_kinds = [ "middle" ] )
+        plus_clusters = self.find_cluster_subgraphs(acceptable_operators = [ "+" ], acceptable_kinds = [ "middle" ] )
         
-        allClusters = multClusters + plusClusters
+        all_clusters = mult_clusters + plus_clusters
         
-        for cluster in allClusters:
-            clusterSize = len(cluster)
-            totalNodes += clusterSize
+        for cluster in all_clusters:
+            cluster_size = len(cluster)
+            total_nodes += cluster_size
 
-            maxClusterSize = max(clusterSize, maxClusterSize)
+            max_cluster_size = max(cluster_size, max_cluster_size)
                 
-            self.transformCluster(cluster)
+            self.transform_cluster(cluster)
                 
-        timeTaken = time() - searchingStart
-        print("znaleziono: ", len(allClusters), " klastrow")
-        print("nodes: ",totalNodes)
-        print("najwiekszy: ", maxClusterSize)
-        print("czas: ", timeTaken)
+        time_taken = time() - searching_start
+        print("znaleziono: ", len(all_clusters), " klastrow")
+        print("nodes: ",total_nodes)
+        print("najwiekszy: ", max_cluster_size)
+        print("czas: ", time_taken)
         self.log("Searching for cluster finished.")
                 
-    def transformCluster(self, clusterList):
-        clusterList = clusterList[1:]
-        clusterList.reverse()
+    def transform_cluster(self, cluster_list):
+        cluster_list = cluster_list[1:]
+        cluster_list.reverse()
         
-        for node in clusterList:
-            nodePredecessors = list(self.graph.predecessors( node))
-            for pred in nodePredecessors:
-                edgeFold = self.graph[pred][node]["fold"]
+        for node in cluster_list:
+            node_predecessors = list(self.graph.predecessors( node))
+            for pred in node_predecessors:
+                edge_fold = self.graph[pred][node]["fold"]
                 
-                nodeSuccesors = list(self.graph.successors(node))
+                node_successors = list(self.graph.successors(node))
                 
-                for succ in nodeSuccesors:
+                for succ in node_successors:
                     if succ in self.graph[pred]:
-                        self.graph[pred][succ]["fold"] += edgeFold
+                        self.graph[pred][succ]["fold"] += edge_fold
                     else:
-                        self.graph.add_edge(pred, succ, fold = edgeFold )
+                        self.graph.add_edge(pred, succ, fold = edge_fold )
                     
             self.graph.remove_node(node)
         
-    def replaceNode(self, node2remove, nodeReplacement):
+    def replace_node(self, node_to_remove, node_replacement):
 
-        for succ in self.graph.successors(node2remove):
-            edgeFold = self.graph[node2remove][succ]["fold"]
+        for succ in self.graph.successors(node_to_remove):
+            edge_fold = self.graph[node_to_remove][succ]["fold"]
 
-            if succ in self.graph[nodeReplacement]:
-                self.graph[nodeReplacement][succ]["fold"] += edgeFold
+            if succ in self.graph[node_replacement]:
+                self.graph[node_replacement][succ]["fold"] += edge_fold
 
             else:
-                self.graph.add_edge(nodeReplacement, succ, fold = edgeFold)
+                self.graph.add_edge(node_replacement, succ, fold = edge_fold)
                 
-            if "order" in self.graph[node2remove][succ]:
-                self.graph[nodeReplacement][succ]["order"] = self.graph[node2remove][succ]["order"]
+            if "order" in self.graph[node_to_remove][succ]:
+                self.graph[node_replacement][succ]["order"] = self.graph[node_to_remove][succ]["order"]
 
 
-        self.graph.remove_node(node2remove)
+        self.graph.remove_node(node_to_remove)
             
-    def simplifyBrackets(self):
+    def simplify_brackets(self):
         self.log("Simplifying brackets start...")
-        searchingStart = time()
-        sortedNodes = list(reversed(list( nx.topological_sort(self.graph) )))
+        searching_start = time()
+        sorted_nodes = list(reversed(list( nx.topological_sort(self.graph) )))
         possibilities = 0
         
-        plusNodes = []
-        perfectMatch = 0
+        plus_nodes = []
+        perfect_match = 0
         
-        for node in sortedNodes:
+        for node in sorted_nodes:
             if not "operator" in self.graph.nodes[node]:
                 continue
             
             operator = self.graph.nodes[node]["operator"]
             
             if operator == "+":
-                plusNodes.append(node)
+                plus_nodes.append(node)
                 
-        for node in plusNodes:
+        for node in plus_nodes:
             predecessors = list(self.graph.predecessors( node))
             
-            pred2occur = {}
-            pred2succ = {}
+            pred_to_occur = {}
+            pred_to_succ = {}
             
             for pred in predecessors:
                 if not "operator" in self.graph.nodes[pred]:
                     continue
                 
-                predOperator = self.graph.nodes[pred]["operator"]
+                pred_operator = self.graph.nodes[pred]["operator"]
                 
-                if predOperator != "*":
+                if pred_operator != "*":
                     continue
                 
-                succesNo = len(list(self.graph.successors( pred)))
-                if succesNo != 1:
+                successors_no = len(list(self.graph.successors( pred)))
+                if successors_no != 1:
                     continue
                 
-                predPred = set( self.graph.predecessors( pred) )
+                pred_pred = set( self.graph.predecessors( pred) )
                 
-                for nodePred in predPred:
-                    if not nodePred in pred2occur:
-                        pred2occur[nodePred] = 1
-                        pred2succ[nodePred] = [ pred ]
+                for node_pred in pred_pred:
+                    if not node_pred in pred_to_occur:
+                        pred_to_occur[node_pred] = 1
+                        pred_to_succ[node_pred] = [ pred ]
                     else:
-                        pred2occur[nodePred] += 1
-                        pred2succ[nodePred].append(pred)
+                        pred_to_occur[node_pred] += 1
+                        pred_to_succ[node_pred].append(pred)
                         
             
-            bestNode2extract = None
-            maximumEdges2delete = 0
+            best_node_to_extract = None
+            maximum_edges_to_delete = 0
             
-            for pred in pred2occur:
-                if pred2occur[pred] > maximumEdges2delete:
-                    maximumEdges2delete = pred2occur[pred]
-                    bestNode2extract = pred
+            for pred in pred_to_occur:
+                if pred_to_occur[pred] > maximum_edges_to_delete:
+                    maximum_edges_to_delete = pred_to_occur[pred]
+                    best_node_to_extract = pred
                     
-            if maximumEdges2delete > 1:
+            if maximum_edges_to_delete > 1:
                 possibilities += 1
             else:
                 continue
                 
-            nodes2extract = [ bestNode2extract ]
+            nodes_to_extract = [ best_node_to_extract ]
             
-            for pred in pred2succ:
-                if pred == bestNode2extract:
+            for pred in pred_to_succ:
+                if pred == best_node_to_extract:
                     continue
                 
-                if len(pred2succ[pred]) != len(pred2succ[bestNode2extract]):
+                if len(pred_to_succ[pred]) != len(pred_to_succ[best_node_to_extract]):
                     continue
                 
-                if len( set(pred2succ[pred]) & set(pred2succ[bestNode2extract]) ) != len(pred2succ[bestNode2extract]):
+                if len( set(pred_to_succ[pred]) & set(pred_to_succ[best_node_to_extract]) ) != len(pred_to_succ[best_node_to_extract]):
                     continue
                 
-                nodes2extract.append(pred)
+                nodes_to_extract.append(pred)
                 
-            nodes2change = pred2succ[bestNode2extract]
+            nodes_to_change = pred_to_succ[best_node_to_extract]
             
-            if maximumEdges2delete == len(predecessors):
-                perfectMatch+= 1
+            if maximum_edges_to_delete == len(predecessors):
+                perfect_match+= 1
                 
-            nodes2deleteForm = []
-            newInputs = []
-            for node2change in nodes2change:
-                for node2extract in nodes2extract:
-                    fold =  self.graph[node2extract][node2change]["fold"]
+            nodes_to_delete_form = []
+            new_inputs = []
+            for node_to_change in nodes_to_change:
+                for node_to_extract in nodes_to_extract:
+                    fold =  self.graph[node_to_extract][node_to_change]["fold"]
                     if fold > 1:
-                        self.graph[node2extract][node2change]["fold"] -= 1
+                        self.graph[node_to_extract][node_to_change]["fold"] -= 1
                     else:
-                        self.graph.remove_edge(node2extract, node2change)
+                        self.graph.remove_edge(node_to_extract, node_to_change)
                         
-                nodeFold = self.graph[node2change][node]["fold"]
-                self.graph.remove_edge(node2change, node)
-                nodes2deleteForm.append(node2change)
-#                if "form" in self.graph.nodes[node2change]:
-#                    del self.graph.nodes[node2change]["form"] 
+                node_fold = self.graph[node_to_change][node]["fold"]
+                self.graph.remove_edge(node_to_change, node)
+                nodes_to_delete_form.append(node_to_change)
+#                if "form" in self.graph.nodes[node_to_change]:
+#                    del self.graph.nodes[node_to_change]["form"] 
                     
-                newInputs += nodeFold * [ node2change ]
+                new_inputs += node_fold * [ node_to_change ]
                 
-            newOperatorNode1 = self.insertNewOperator( "+" , newInputs, "infix", True )
-            newOperatorNode2 = self.insertNewOperator( "*", [ newOperatorNode1 ] + nodes2extract , "infix" , True)
-            self.graph.add_edge(newOperatorNode2, node, fold = 1 )
-            nodes2deleteForm.append(node)
-            nodes2deleteForm.append(newOperatorNode1)
-            nodes2deleteForm.append(newOperatorNode2)
+            new_operator_node1 = self.insert_new_operator( "+" , new_inputs, "infix", True )
+            new_operator_node2 = self.insert_new_operator( "*", [ new_operator_node1 ] + nodes_to_extract , "infix" , True)
+            self.graph.add_edge(new_operator_node2, node, fold = 1 )
+            nodes_to_delete_form.append(node)
+            nodes_to_delete_form.append(new_operator_node1)
+            nodes_to_delete_form.append(new_operator_node2)
             
-            nodes2checkForIdentity =  nodes2change + [ node ]
-            self.checkForIdentity(nodes2checkForIdentity)
+            nodes_to_check_for_identity =  nodes_to_change + [ node ]
+            self.check_for_identity(nodes_to_check_for_identity)
             
-            for n2df in nodes2deleteForm:
+            for n2df in nodes_to_delete_form:
                 if n2df in self.graph.nodes:
                     if "form" in self.graph.nodes[n2df]:
                         del self.graph.nodes[n2df]["form"]
                 
             
                 
-        timeTaken =time() - searchingStart
-        print("time taken: ", timeTaken)
+        time_taken =time() - searching_start
+        print("time taken: ", time_taken)
         print("possibilities: ", possibilities)
-        print("perfection: ", perfectMatch)
+        print("perfection: ", perfect_match)
         self.log("Simplifying brackets finished")
         
 #        cycles = list(nx.simple_cycles(self.graph))
@@ -1454,8 +1454,8 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
 #        print(cycles)
 #        print("i jak?")
         
-    def checkForIdentity(self, nodesList):
-        for node in nodesList:
+    def check_for_identity(self, nodes_list):
+        for node in nodes_list:
             operator = self.graph.nodes[node]["operator"]
             
             if operator == "-":
@@ -1482,108 +1482,108 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
                 self.graph.add_edge( predecessor, succesor, fold = 1 )
             self.graph.remove_node(node)
     
-    def multiplyNodes(self):
-        sortedNodes = list( nx.topological_sort(self.graph) )
+    def multiply_nodes(self):
+        sorted_nodes = list( nx.topological_sort(self.graph) )
         
-        multNodes = []
+        mult_nodes = []
         
-        fuckedBySuccessors = 0
-        fuckedByOperator = 0
-        totalWTF = 0
+        broken_by_successors = 0
+        broken_by_operator = 0
+        total_wtf = 0
         
-        for node in sortedNodes:
+        for node in sorted_nodes:
             if not "operator" in self.graph.nodes[node]:
                 continue
             
             operator = self.graph.nodes[node]["operator"]
             
             if operator == "*":
-                multNodes.append(node)
+                mult_nodes.append(node)
                 
-        for node in multNodes:
+        for node in mult_nodes:
             predecessors = list(self.graph.predecessors( node))
             
-            multiStack = []
+            multi_stack = []
             
             for pred in predecessors:
                 if not "operator" in self.graph.nodes[pred]:
                     continue
                 
-                predOperator = self.graph.nodes[pred]["operator"]
+                pred_operator = self.graph.nodes[pred]["operator"]
                 #TODO uwzglednic tez odejmowanie
                 
-                if predOperator == "*":
-                    totalWTF += 1
+                if pred_operator == "*":
+                    total_wtf += 1
                 
-                if predOperator != "+":
-                    fuckedByOperator +=1
+                if pred_operator != "+":
+                    broken_by_operator +=1
                     continue
                 
-                succesNo = len(list(self.graph.successors( pred)))
-                if succesNo != 1:
-                    fuckedBySuccessors += 1
+                successors_no = len(list(self.graph.successors( pred)))
+                if successors_no != 1:
+                    broken_by_successors += 1
                     continue
                 
                 
-                predPred = list( self.graph.predecessors( pred) )
-                mainFold = self.graph[pred][node]["fold"]
+                pred_pred = list( self.graph.predecessors( pred) )
+                main_fold = self.graph[pred][node]["fold"]
                 
-                newStackElement = []
+                new_stack_element = []
                 
-                for nodePred in predPred:
-                    newStackElement.append( { "node" : nodePred , "fold" : self.graph[nodePred][pred]["fold"] } )
+                for node_pred in pred_pred:
+                    new_stack_element.append( { "node" : node_pred , "fold" : self.graph[node_pred][pred]["fold"] } )
                     
-                for i in range(mainFold):
-                    multiStack.append(newStackElement)
+                for i in range(main_fold):
+                    multi_stack.append(new_stack_element)
                     
                 
-            if  len(multiStack) < 2:
+            if  len(multi_stack) < 2:
                 continue
             print("no kurwa")
             for pred in predecessors:
                 self.graph.remove_node(pred)
             
             queue = [ [] ]
-            print("Stos wierzcholkow: ", multiStack)
-            for layer in multiStack:
-                newQueue = []
+            print("Stos wierzcholkow: ", multi_stack)
+            for layer in multi_stack:
+                new_queue = []
                 for component in layer:
                     for element in queue:
-                        newQueue.append(  element + [component] )
+                        new_queue.append(  element + [component] )
                         
-                queue = newQueue
+                queue = new_queue
                 
             print("Kolejka: ", queue)
-            mainInputList = []
-            for nodeSet in queue:
-                inputList = []
-                for singleNode in nodeSet:
-                    inputList += [ singleNode["node"] ] * singleNode["fold"]
+            main_input_list = []
+            for node_set in queue:
+                input_list = []
+                for single_node in node_set:
+                    input_list += [ single_node["node"] ] * single_node["fold"]
                     
-                mainInputList.append( self.insertNewOperator( "*" ,  inputList, "infix" ) )
+                main_input_list.append( self.insert_new_operator( "*" ,  input_list, "infix" ) )
                 
-            newNode = self.insertNewOperator( "+", mainInputList, "infix" )
-            self.graph.add_edge(newNode, node, fold = 1)
-#            self.checkForIdentity([node])
+            new_node = self.insert_new_operator( "+", main_input_list, "infix" )
+            self.graph.add_edge(new_node, node, fold = 1)
+#            self.check_for_identity([node])
             
             print("zrobiene!")
             break
 #                        
 #            
-        print("Zjebne orzez operatory: ", fuckedByOperator)
-        print("Zjebane przez nastepcw: ", fuckedBySuccessors)
-        print("Total wtf: ", totalWTF)
+        print("Zjebne orzez operatory: ", broken_by_operator)
+        print("Zjebane przez nastepcw: ", broken_by_successors)
+        print("Total wtf: ", total_wtf)
         
 
         
-    def findDeadEnds(self):
+    def find_dead_ends(self):
         self.log("Searching for dead ends...")
-        deletedAtoms = 0
+        deleted_atoms = 0
         seeds = []
         for node in self.graph.nodes:
-            successorsNo = len(list(self.graph.successors(node)))
+            successors_no = len(list(self.graph.successors(node)))
             
-            if successorsNo == 0 and self.graph.nodes[node]["kind"] != "output":
+            if successors_no == 0 and self.graph.nodes[node]["kind"] != "output":
                 seeds.append(node)
                 
                 
@@ -1591,32 +1591,32 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
             node = seeds.pop()
             
             predecessors = list(self.graph.predecessors(node))
-            key = self.graph.nodes[node]["canonicalKey"]
+            key = self.graph.nodes[node]["canonical_key"]
             self.graph.remove_node(node)
             
-            del self.key2uniqueOperatorNodes[key]
+            del self.key_to_unique_operator_nodes[key]
             
-            deletedAtoms += 1
+            deleted_atoms += 1
             
             for p in predecessors:
-                successorsNo = len(list(self.graph.successors(p)))
-                if successorsNo == 0 and self.graph.nodes[p]["kind"] != "output":
+                successors_no = len(list(self.graph.successors(p)))
+                if successors_no == 0 and self.graph.nodes[p]["kind"] != "output":
                     seeds.append(p)
                     
-        self.log("Deleted: "+ str(deletedAtoms))
+        self.log("Deleted: "+ str(deleted_atoms))
         
             
-    def getSubNodes(self, node):
-        subNodes = set([])
+    def get_sub_nodes(self, node):
+        sub_nodes = set([])
         
         queue = [ node ]
         
         while queue:
             element = queue.pop()
-            subNodes.add( element )
+            sub_nodes.add( element )
             queue += list(self.graph.predecessors(element) )
             
-        return subNodes
+        return sub_nodes
             
             
     

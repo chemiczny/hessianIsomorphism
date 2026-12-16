@@ -50,15 +50,15 @@ def test_merged_graph_matches_golden(update_golden):
         with contextlib.redirect_stdout(io.StringIO()):
             parser.parse()
         parser.function.name = label
-        parser.function.markNodesOrigin()
+        parser.function.mark_nodes_origin()
         return parser
 
     first, second = load("d2_ee_psss_AC", "A"), load("d2_ee_ppss_AC", "B")
     with contextlib.redirect_stdout(io.StringIO()):
-        first.function.mergeWithExternalGraph(second.function.graph, second.function.name)
+        first.function.merge_with_external_graph(second.function.graph, second.function.name)
         nodes = len(first.function.graph.nodes)
         while True:
-            first.function.rebuildGraph()
+            first.function.rebuild_graph()
             if len(first.function.graph.nodes) >= nodes:
                 break
             nodes = len(first.function.graph.nodes)

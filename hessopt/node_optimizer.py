@@ -8,30 +8,30 @@ Created on Tue Mar 24 23:05:46 2020
 #import numpy as np
 import math
 from functools import reduce
-from .canonical import CanonicalForm, multiplyForms, addForms, subtractForms
+from .canonical import CanonicalForm, multiply_forms, add_forms, subtract_forms
 #import networkx as nx
-from .form_manipulation import reduceForm
+from .form_manipulation import reduce_form
 from random import randint
 
 class DivisiblePolynomial:
-    def __init__(self, gcdMat, form, key2existingNodes, estimateProfit = True):
-        self.gcdMatrix = gcdMat
-        self.gcdMonomials = frozenset(self.gcdMatrix.keys())
-        self.intermediateMonomials = frozenset([ ])
-        self.resultsMonomials = set([])
+    def __init__(self, gcd_mat, form, key_to_existing_nodes, estimate_profit = True):
+        self.gcd_matrix = gcd_mat
+        self.gcd_monomials = frozenset(self.gcd_matrix.keys())
+        self.intermediate_monomials = frozenset([ ])
+        self.results_monomials = set([])
         self.form = form
-        self.key2node = key2existingNodes
+        self.key_to_node = key_to_existing_nodes
         
-        for gcdKey in self.gcdMatrix:
-            self.intermediateMonomials |= set( self.gcdMatrix[gcdKey].keys() )
-            self.resultsMonomials |= set(self.gcdMatrix[gcdKey].values())
+        for gcd_key in self.gcd_matrix:
+            self.intermediate_monomials |= set( self.gcd_matrix[gcd_key].keys() )
+            self.results_monomials |= set(self.gcd_matrix[gcd_key].values())
         
-        if estimateProfit:
-            self.profit = self.calcProfit()
+        if estimate_profit:
+            self.profit = self.calc_profit()
         else:
             self.profit = None
             
-        self.reducedKeys = set([])
+        self.reduced_keys = set([])
         
     """
     Zakladamy, ze wejsciowy wielomian sklada sie z wielomianow, z ktorych kazdy ma jakies dzielniki
@@ -41,116 +41,116 @@ class DivisiblePolynomial:
     liczymy tylko koszt dodawania. Problematycznie jest gdy dana forma juz gdzies wystepuje - 
     wowczas obliczenia dokladnego zysku wymagaloby czasochlonnej faktoryzacji
     """
-    def calcProfit(self, additionalCostFreeForms = []): 
-        quotientForm, dividerForm, divisibleForm, restForm = findPolynomialCoeff(self.form, self, 1)
-        restCost = 2*len(restForm.subforms)-1
-        resultMonomialsCost = 2*len(divisibleForm.subforms)-1
-        gcdCost = len(quotientForm.subforms)-1
-        interCost = len( dividerForm.subforms )-1
+    def calc_profit(self, additional_cost_free_forms = []): 
+        quotient_form, divider_form, divisible_form, rest_form = find_polynomial_coeff(self.form, self, 1)
+        rest_cost = 2*len(rest_form.subforms)-1
+        result_monomials_cost = 2*len(divisible_form.subforms)-1
+        gcd_cost = len(quotient_form.subforms)-1
+        inter_cost = len( divider_form.subforms )-1
         
-        restFormKey = restForm.generateKey()
-        if restFormKey in self.key2node or restFormKey in additionalCostFreeForms:
-            restCost = 0
+        rest_form_key = rest_form.generate_key()
+        if rest_form_key in self.key_to_node or rest_form_key in additional_cost_free_forms:
+            rest_cost = 0
             
-        quotientFormKey = quotientForm.generateKey()
-        if quotientFormKey in self.key2node or quotientFormKey in additionalCostFreeForms:
-            gcdCost = 0
+        quotient_form_key = quotient_form.generate_key()
+        if quotient_form_key in self.key_to_node or quotient_form_key in additional_cost_free_forms:
+            gcd_cost = 0
             
-        dividerFormKey = dividerForm.generateKey()
-        if dividerFormKey in self.key2node or dividerFormKey in additionalCostFreeForms:
-            interCost = 0
+        divider_form_key = divider_form.generate_key()
+        if divider_form_key in self.key_to_node or divider_form_key in additional_cost_free_forms:
+            inter_cost = 0
             
-        divisibleFormKey = divisibleForm.generateKey()
-        if divisibleFormKey in self.key2node or divisibleFormKey in additionalCostFreeForms:
-            interCost = 0
-            gcdCost = 0
+        divisible_form_key = divisible_form.generate_key()
+        if divisible_form_key in self.key_to_node or divisible_form_key in additional_cost_free_forms:
+            inter_cost = 0
+            gcd_cost = 0
         
-        return resultMonomialsCost - gcdCost - interCost - restCost 
+        return result_monomials_cost - gcd_cost - inter_cost - rest_cost 
     
-    def getForms(self):
-        return findPolynomialCoeff(self.form, self, 1)
+    def get_forms(self):
+        return find_polynomial_coeff(self.form, self, 1)
     
-    def generateReducedKeys(self):
-        self.reducedKeys = set([])
-        quotientForm, dividerForm, divisibleForm, restForm = findPolynomialCoeff(self.form, self, 1)
+    def generate_reduced_keys(self):
+        self.reduced_keys = set([])
+        quotient_form, divider_form, divisible_form, rest_form = find_polynomial_coeff(self.form, self, 1)
         
-        if len(quotientForm.subforms) > 1:
-            quotientReduced = reduceForm(quotientForm)
-            self.reducedKeys.add(quotientForm.generateKey())
+        if len(quotient_form.subforms) > 1:
+            quotient_reduced = reduce_form(quotient_form)
+            self.reduced_keys.add(quotient_form.generate_key())
             
-        if len(dividerForm.subforms) > 1:
-            dividerReduced = reduceForm(dividerForm)
-            self.reducedKeys.add(dividerForm.generateKey())
+        if len(divider_form.subforms) > 1:
+            divider_reduced = reduce_form(divider_form)
+            self.reduced_keys.add(divider_form.generate_key())
             
-        if len(divisibleForm.subforms) > 1:
-            divisibleReduced = reduceForm(divisibleForm)
-            self.reducedKeys.add(divisibleForm.generateKey())
+        if len(divisible_form.subforms) > 1:
+            divisible_reduced = reduce_form(divisible_form)
+            self.reduced_keys.add(divisible_form.generate_key())
         
-        if len(restForm.subforms) > 1:
-            restReduced = reduceForm(restForm)
-            self.reducedKeys.add(restForm.generateKey())
+        if len(rest_form.subforms) > 1:
+            rest_reduced = reduce_form(rest_form)
+            self.reduced_keys.add(rest_form.generate_key())
         
     
-def fuseDivisiblePolynomials(pol1, pol2):
-    commonIntermediates = pol1.intermediateMonomials & pol2.intermediateMonomials
+def fuse_divisible_polynomials(pol1, pol2):
+    common_intermediates = pol1.intermediate_monomials & pol2.intermediate_monomials
     
-    if not commonIntermediates:
+    if not common_intermediates:
         return None
     
-    newGcdMatrix = {}
+    new_gcd_matrix = {}
     
-    for gcd in pol1.gcdMatrix:
-        for intermediate in pol1.gcdMatrix[gcd]:
-            if intermediate in commonIntermediates:
-                if not gcd in newGcdMatrix:
-                    newGcdMatrix[gcd] = {}
+    for gcd in pol1.gcd_matrix:
+        for intermediate in pol1.gcd_matrix[gcd]:
+            if intermediate in common_intermediates:
+                if not gcd in new_gcd_matrix:
+                    new_gcd_matrix[gcd] = {}
                     
-                newGcdMatrix[gcd][intermediate] = pol1.gcdMatrix[gcd][intermediate]
+                new_gcd_matrix[gcd][intermediate] = pol1.gcd_matrix[gcd][intermediate]
                 
-    for gcd in pol2.gcdMatrix:
-        for intermediate in pol2.gcdMatrix[gcd]:
-            if intermediate in commonIntermediates:
-                if not gcd in newGcdMatrix:
-                    newGcdMatrix[gcd] = {}
+    for gcd in pol2.gcd_matrix:
+        for intermediate in pol2.gcd_matrix[gcd]:
+            if intermediate in common_intermediates:
+                if not gcd in new_gcd_matrix:
+                    new_gcd_matrix[gcd] = {}
                     
-                newGcdMatrix[gcd][intermediate] = pol2.gcdMatrix[gcd][intermediate]
+                new_gcd_matrix[gcd][intermediate] = pol2.gcd_matrix[gcd][intermediate]
                 
-    return DivisiblePolynomial(newGcdMatrix, pol1.form, pol1.key2node)
+    return DivisiblePolynomial(new_gcd_matrix, pol1.form, pol1.key_to_node)
         
 class OptimizationResult:
     def __init__(self):
-        self.dividingWasPossible = False
-        self.quotientForm = None
-        self.deviderForm = None
-        self.divisibleForm = None
-        self.remainderForm = None
-        self.relativelyPrimes = []
-        self.gcdKeys = None
+        self.dividing_was_possible = False
+        self.quotient_form = None
+        self.divider_form = None
+        self.divisible_form = None
+        self.remainder_form = None
+        self.relatively_primes = []
+        self.gcd_keys = None
 
 class NodeOptimizer:
-    def __init__(self, nodeForm, logName, key2existingNode):
-        self.form = nodeForm
-        self.logName = logName
-        self.key2existingNode = key2existingNode
+    def __init__(self, node_form, log_name, key_to_existing_node):
+        self.form = node_form
+        self.log_name = log_name
+        self.key_to_existing_node = key_to_existing_node
         #lista obiektow DivisiblePolynomial
-        self.potentialSolutions = []
+        self.potential_solutions = []
         
-    def log(self, logText):
-        lf = open(self.logName, 'a')
-        lf.write(logText+"\n")
+    def log(self, log_text):
+        lf = open(self.log_name, 'a')
+        lf.write(log_text+"\n")
         lf.close()
         
-    def generateReducedKeys(self):
-        for sol in self.potentialSolutions:
-            sol.generateReducedKeys()
+    def generate_reduced_keys(self):
+        for sol in self.potential_solutions:
+            sol.generate_reduced_keys()
         
-    def findPotentialSolutions(self):
+    def find_potential_solutions(self):
         self.log("Optimizing node: start")
         
         if len(self.form.subforms) == 1:
-            self.optimizeMonomialNode()
+            self.optimize_monomial_node()
             
-#            deviderForm = 
+#            divider_form = 
         
         
 #        gcdSubforms = reduce( math.gcd, list(self.form.subforms.keys()) )
@@ -161,193 +161,193 @@ class NodeOptimizer:
 #        else:
 #            self.log("There is no common divider for all subforms!")
         
-        gcdSubformsPairs =set([])
-        subformKeys = list(self.form.subforms.keys())
+        gcd_subforms_pairs =set([])
+        subform_keys = list(self.form.subforms.keys())
         #znalezienie wszystkich najwiekszych wspolnych dzielnikow
-        for i , subKey1 in enumerate(subformKeys):
-            for subKey2 in subformKeys[i+1:]:
-                gcdSubformsPairs.add( math.gcd(subKey1, subKey2) )
+        for i , sub_key1 in enumerate(subform_keys):
+            for sub_key2 in subform_keys[i+1:]:
+                gcd_subforms_pairs.add( math.gcd(sub_key1, sub_key2) )
                 
-        monoGCDdict = {}
+        mono_gcd_dict = {}
         
         #znalezeinie co wychodzi po podzieleniu kolejnychw yrazen przez dzielniki
-        for subGcd in gcdSubformsPairs:
-            newRow = {}
-            newRow[subGcd] = {}
-            for subKey in subformKeys:
-                if subKey % subGcd == 0:
-                    intermediate = subKey // subGcd
-                    newRow[subGcd][intermediate] = subKey
+        for sub_gcd in gcd_subforms_pairs:
+            new_row = {}
+            new_row[sub_gcd] = {}
+            for sub_key in subform_keys:
+                if sub_key % sub_gcd == 0:
+                    intermediate = sub_key // sub_gcd
+                    new_row[sub_gcd][intermediate] = sub_key
                     
-#                    if subKey*subGcd != 
+#                    if sub_key*sub_gcd != 
                     
-            monoGCDdict[subGcd] = DivisiblePolynomial(newRow, self.form, self.key2existingNode) 
+            mono_gcd_dict[sub_gcd] = DivisiblePolynomial(new_row, self.form, self.key_to_existing_node) 
             
-        processedPolynomials = []
-        usedIntermediates = set([])
-        queue = list(monoGCDdict.values())
-        self.gcdKeys = frozenset(monoGCDdict.keys())
+        processed_polynomials = []
+        used_intermediates = set([])
+        queue = list(mono_gcd_dict.values())
+        self.gcd_keys = frozenset(mono_gcd_dict.keys())
         
-        unitPolynomial = frozenset([1])
+        unit_polynomial = frozenset([1])
         
         while queue:
-            newQueue = []
+            new_queue = []
             for poly in queue:
-                monomials2fuse = self.gcdKeys - poly.gcdMonomials
+                monomials_to_fuse = self.gcd_keys - poly.gcd_monomials
                 
-                if poly.intermediateMonomials != unitPolynomial and poly.gcdMonomials != unitPolynomial:
-                    processedPolynomials.append(poly)
+                if poly.intermediate_monomials != unit_polynomial and poly.gcd_monomials != unit_polynomial:
+                    processed_polynomials.append(poly)
                 
-                for m in monomials2fuse:
-                    newPoly = fuseDivisiblePolynomials(poly, monoGCDdict[m]  )
-                    if newPoly != None:
-                        if not newPoly.intermediateMonomials in usedIntermediates:
-                            newQueue.append(newPoly)
-                            usedIntermediates.add(newPoly.intermediateMonomials)
-#                            usedIntermediates.add(newPoly.gcdMonomials)
+                for m in monomials_to_fuse:
+                    new_poly = fuse_divisible_polynomials(poly, mono_gcd_dict[m]  )
+                    if new_poly != None:
+                        if not new_poly.intermediate_monomials in used_intermediates:
+                            new_queue.append(new_poly)
+                            used_intermediates.add(new_poly.intermediate_monomials)
+#                            used_intermediates.add(new_poly.gcd_monomials)
             
-            queue = newQueue
+            queue = new_queue
             
-        self.potentialSolutions = processedPolynomials
+        self.potential_solutions = processed_polynomials
         
     """
     return: polynomial was devided, quotient form, divider form, divisible form, remainder form
     """
     def optimize(self):
-        self.findPotentialSolutions()
+        self.find_potential_solutions()
         
-        unitPolynomial = frozenset([1])
+        unit_polynomial = frozenset([1])
         
-        optimizationResult = OptimizationResult()
+        optimization_result = OptimizationResult()
         
-        if not self.potentialSolutions:
-            optimizationResult.dividingWasPossible = False
+        if not self.potential_solutions:
+            optimization_result.dividing_was_possible = False
 #            print("nie znaleziono zadnych rozwiazan!")
 #            print(self.form.subforms)
-            if not optimizationResult.relativelyPrimes:
-                for subKey in self.form.subforms:
-                    newForm = CanonicalForm()
-                    newForm.subforms[subKey] = self.form.subforms[subKey]
-                    optimizationResult.relativelyPrimes.append(newForm)
+            if not optimization_result.relatively_primes:
+                for sub_key in self.form.subforms:
+                    new_form = CanonicalForm()
+                    new_form.subforms[sub_key] = self.form.subforms[sub_key]
+                    optimization_result.relatively_primes.append(new_form)
                 
-            return optimizationResult
+            return optimization_result
         
-        if self.gcdKeys == unitPolynomial:
-            optimizationResult.dividingWasPossible = False
+        if self.gcd_keys == unit_polynomial:
+            optimization_result.dividing_was_possible = False
             
-            for subKey in self.form.subforms:
-                newForm = CanonicalForm()
-                newForm.subforms[subKey] = self.form.subforms[subKey]
-                optimizationResult.relativelyPrimes.append(newForm)
+            for sub_key in self.form.subforms:
+                new_form = CanonicalForm()
+                new_form.subforms[sub_key] = self.form.subforms[sub_key]
+                optimization_result.relatively_primes.append(new_form)
                 
-            return optimizationResult
+            return optimization_result
         
-        bestPolynomial = max(self.potentialSolutions, key = lambda item: item.profit)
-        gcdCoeff = reduce(math.gcd, list(self.form.subforms.values()) )
+        best_polynomial = max(self.potential_solutions, key = lambda item: item.profit)
+        gcd_coeff = reduce(math.gcd, list(self.form.subforms.values()) )
         
-        quotientForm, dividerForm, divisibleForm, restForm = findPolynomialCoeff(self.form, bestPolynomial, gcdCoeff)
+        quotient_form, divider_form, divisible_form, rest_form = find_polynomial_coeff(self.form, best_polynomial, gcd_coeff)
         
-        optimizationResult.dividingWasPossible = True
-        optimizationResult.quotientForm = quotientForm
-        optimizationResult.deviderForm = dividerForm
-        optimizationResult.divisibleForm = divisibleForm
-        optimizationResult.remainderForm = restForm
-#        if len( bestPolynomial.resultsMonomials ) < len(bestPolynomial.gcdMonomials)*len(bestPolynomial.intermediateMonomials):
+        optimization_result.dividing_was_possible = True
+        optimization_result.quotient_form = quotient_form
+        optimization_result.divider_form = divider_form
+        optimization_result.divisible_form = divisible_form
+        optimization_result.remainder_form = rest_form
+#        if len( best_polynomial.results_monomials ) < len(best_polynomial.gcd_monomials)*len(best_polynomial.intermediate_monomials):
 #        print(15*"#")
-#        print("Found best solution from ", len(processedPolynomials))
-#        print("Highest profit: ", bestPolynomial.profit)
+#        print("Found best solution from ", len(processed_polynomials))
+#        print("Highest profit: ", best_polynomial.profit)
 #        print("Full form len: ", len(self.form.subforms))
-#        print("Best poly describes: ", len(bestPolynomial.resultsMonomials))
-#        print("Using polynomials of size: ", len(bestPolynomial.gcdMonomials), " and ",len(bestPolynomial.intermediateMonomials))
-        return optimizationResult
+#        print("Best poly describes: ", len(best_polynomial.results_monomials))
+#        print("Using polynomials of size: ", len(best_polynomial.gcd_monomials), " and ",len(best_polynomial.intermediate_monomials))
+        return optimization_result
                     
-    def optimizeMonomialNode(self):
+    def optimize_monomial_node(self):
         raise Exception("Not implemented!")
         
-def findPolynomialCoeff(form, poly, gcdCoeff):
-#        remainderForm = CanonicalForm()
+def find_polynomial_coeff(form, poly, gcd_coeff):
+#        remainder_form = CanonicalForm()
     #inicjalizacja wartosci
-    quotientForm = CanonicalForm()
-    dividerForm = CanonicalForm()
+    quotient_form = CanonicalForm()
+    divider_form = CanonicalForm()
     
-#    if len(poly.intermediateMonomials) > len(poly.gcdMonomials):
+#    if len(poly.intermediate_monomials) > len(poly.gcd_monomials):
 #        reverseGcdMat = {}
 #        
-#        for gcdKey in poly.gcdMatrix:
-#            for interKey in poly.gcdMatrix[gcdKey]:
-#                resKey = poly.gcdMatrix[gcdKey][interKey]
+#        for gcd_key in poly.gcd_matrix:
+#            for inter_key in poly.gcd_matrix[gcd_key]:
+#                res_key = poly.gcd_matrix[gcd_key][inter_key]
 #                
-#                if not interKey in reverseGcdMat:
-#                    reverseGcdMat[interKey] = {}
+#                if not inter_key in reverseGcdMat:
+#                    reverseGcdMat[inter_key] = {}
 #                 
-#                reverseGcdMat[interKey][gcdKey] = resKey
+#                reverseGcdMat[inter_key][gcd_key] = res_key
 #                
 #        poly = DivisiblePolynomial(reverseGcdMat, form)
                 
     
-    for subKey in poly.gcdMonomials:
-        dividerForm.subforms[subKey] = None
+    for sub_key in poly.gcd_monomials:
+        divider_form.subforms[sub_key] = None
         
-    for subKey in poly.intermediateMonomials:
-        quotientForm.subforms[subKey] = None
+    for sub_key in poly.intermediate_monomials:
+        quotient_form.subforms[sub_key] = None
         
     #znalezienie wynikow zaleznych tylko i wylacznie od pojedynczych intermediatow
-    intermediate2results = {}
+    intermediate_to_results = {}
     
-    for dividerKey in poly.gcdMatrix:
-        for interKey in poly.gcdMatrix[dividerKey]:
-            if not interKey in intermediate2results:
-                intermediate2results[interKey] = set([])
+    for divider_key in poly.gcd_matrix:
+        for inter_key in poly.gcd_matrix[divider_key]:
+            if not inter_key in intermediate_to_results:
+                intermediate_to_results[inter_key] = set([])
                 
-            intermediate2results[interKey].add(poly.gcdMatrix[dividerKey][interKey])
+            intermediate_to_results[inter_key].add(poly.gcd_matrix[divider_key][inter_key])
             
-    intermediate2uniqueResults ={}
+    intermediate_to_unique_results ={}
     
-    for interKey in intermediate2results:
-        uniqueInters = intermediate2results[interKey]
-        otherInters = set(intermediate2results.keys())
-        otherInters.remove(interKey)
+    for inter_key in intermediate_to_results:
+        unique_inters = intermediate_to_results[inter_key]
+        other_inters = set(intermediate_to_results.keys())
+        other_inters.remove(inter_key)
         
-        for otherInter in otherInters:
-            uniqueInters -= intermediate2results[otherInter]
+        for other_inter in other_inters:
+            unique_inters -= intermediate_to_results[other_inter]
             
-        intermediate2uniqueResults[interKey] = uniqueInters
+        intermediate_to_unique_results[inter_key] = unique_inters
         
     #okreslenie wartosci intermediatow
     
-    for intermediate in intermediate2uniqueResults:
-        uniqueResCoeffs = [ form.subforms[subKey] for subKey in intermediate2uniqueResults[intermediate] ]
-#        print(uniqueResCoeffs)
-        newCoeff = 1
-        if uniqueResCoeffs:
-            newCoeff = reduce(math.gcd, uniqueResCoeffs)
-        quotientForm.subforms[intermediate] = newCoeff
+    for intermediate in intermediate_to_unique_results:
+        unique_res_coeffs = [ form.subforms[sub_key] for sub_key in intermediate_to_unique_results[intermediate] ]
+#        print(unique_res_coeffs)
+        new_coeff = 1
+        if unique_res_coeffs:
+            new_coeff = reduce(math.gcd, unique_res_coeffs)
+        quotient_form.subforms[intermediate] = new_coeff
         
     #okreslenie wartosci dzielnikow
     
-    for gcdKey in poly.gcdMatrix:
-        for interKey in poly.gcdMatrix[gcdKey]:
-            resKey = poly.gcdMatrix[gcdKey][interKey]
-            if resKey in intermediate2uniqueResults[interKey]:
-                b= form.subforms[resKey]//quotientForm.subforms[interKey]
+    for gcd_key in poly.gcd_matrix:
+        for inter_key in poly.gcd_matrix[gcd_key]:
+            res_key = poly.gcd_matrix[gcd_key][inter_key]
+            if res_key in intermediate_to_unique_results[inter_key]:
+                b= form.subforms[res_key]//quotient_form.subforms[inter_key]
 #                if b > 1:
 #                    print("lol")
-#                    dividerForm.subforms[gcdKey] = randint( 1, b )
+#                    divider_form.subforms[gcd_key] = randint( 1, b )
 #                else:
-                dividerForm.subforms[gcdKey] = b
-#                dividerForm.subforms[gcdKey] = form.subforms[resKey]//quotientForm.subforms[interKey]
+                divider_form.subforms[gcd_key] = b
+#                divider_form.subforms[gcd_key] = form.subforms[res_key]//quotient_form.subforms[inter_key]
         
-    divisibleForm = multiplyForms(quotientForm, dividerForm)
-    restForm = subtractForms(form, divisibleForm)
+    divisible_form = multiply_forms(quotient_form, divider_form)
+    rest_form = subtract_forms(form, divisible_form)
     
-#    testForm = addForms(restForm, divisibleForm)
-#    if form.generateKey() != testForm.generateKey():
+#    testForm = add_forms(rest_form, divisible_form)
+#    if form.generate_key() != testForm.generate_key():
 #        raise Exception("Simplyfied form is not identical to source form!")
     #wiecej info
 #        print(15*"#")
 #        print("Full form len: ", len(self.form.subforms))
-#        print("Divisible describes: ", len(divisibleForm.subforms))
-#        print("By multipling: ", len(quotientForm.subforms), " and ", len(dividerForm.subforms))
-#        print("Rest size: ", len(restForm.subforms))
+#        print("Divisible describes: ", len(divisible_form.subforms))
+#        print("By multipling: ", len(quotient_form.subforms), " and ", len(divider_form.subforms))
+#        print("Rest size: ", len(rest_form.subforms))
         
-    return quotientForm, dividerForm, divisibleForm, restForm
+    return quotient_form, divider_form, divisible_form, rest_form

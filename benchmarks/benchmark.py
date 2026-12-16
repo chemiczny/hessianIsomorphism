@@ -107,7 +107,7 @@ def classify_arguments(function):
 def output_sizes(function):
     sizes = {}
     for name in function.outputs:
-        indexes = [eval(expr, {}, dict(SIZE_T_VALUES)) for expr in function.outputIndexes[name]]
+        indexes = [eval(expr, {}, dict(SIZE_T_VALUES)) for expr in function.output_indexes[name]]
         sizes[name] = max(indexes) + 1
     return sizes
 
@@ -254,7 +254,7 @@ def benchmark_file(path, args):
     workdir.mkdir(parents=True, exist_ok=True)
 
     start = time.perf_counter()
-    parser = CppParser(str(path), variables2freeze=set(args.freeze))
+    parser = CppParser(str(path), variables_to_freeze=set(args.freeze))
     with contextlib.redirect_stdout(io.StringIO()):  # the parser is very chatty
         parser.parse()
     parse_seconds = time.perf_counter() - start
@@ -265,7 +265,7 @@ def benchmark_file(path, args):
     with open(workdir / "optimized.cpp", "w") as handle:
         handle.write(HEADER)
         with contextlib.redirect_stdout(io.StringIO()):
-            function.writeFunctionFromGraph("optimized_impl", handle)
+            function.write_function_from_graph("optimized_impl", handle)
     optimized = (workdir / "optimized.cpp").read_text()
 
     function_args = classify_arguments(function)

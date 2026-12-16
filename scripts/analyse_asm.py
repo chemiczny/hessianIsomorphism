@@ -7,41 +7,41 @@ Created on Mon Nov 25 15:18:34 2019
 """
 from collections import defaultdict
 
-asm2analyse = "dupa.s"
+asm_to_analyse = "dupa.s"
 
-asm = open(asm2analyse, 'r')
+asm = open(asm_to_analyse, 'r')
 
 line = asm.readline()
 
-functions2operations = {}
+functions_to_operations = {}
 
 state = "before"
 
 while line:
     
     if ".type" in line and "@function" in line:
-        currentFunctionName = line.split()[1]
-        functions2operations[currentFunctionName] = defaultdict(int)
+        current_function_name = line.split()[1]
+        functions_to_operations[current_function_name] = defaultdict(int)
         
         while not ".cfi_startproc" in line:
             line = asm.readline()
             
             
         while not ".cfi_endproc" in line:
-            lineSpl = line.split()
-            operator = lineSpl[0]
+            line_spl = line.split()
+            operator = line_spl[0]
             if operator == "call":
-                operator += " "+lineSpl[1]
-            functions2operations[currentFunctionName][operator] += 1
+                operator += " "+line_spl[1]
+            functions_to_operations[current_function_name][operator] += 1
             line = asm.readline()
         
     line = asm.readline()
 
 asm.close()
 
-for key in functions2operations:
+for key in functions_to_operations:
     print(20*"#")
     print(key)
-    for op in sorted(functions2operations[key]):
-        if functions2operations[key][op] > 5 :
-            print( op, functions2operations[key][op] )
+    for op in sorted(functions_to_operations[key]):
+        if functions_to_operations[key][op] > 5 :
+            print( op, functions_to_operations[key][op] )

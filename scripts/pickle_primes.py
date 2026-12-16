@@ -7,15 +7,15 @@ Created on Fri Jan 31 14:19:26 2020
 """
 import pickle
 
-primeFile = open("P-1000000.txt",'r')
+prime_file = open("P-1000000.txt",'r')
 primes = []
-line = primeFile.readline()
+line = prime_file.readline()
 while line:
     primes.append(int(line.split(",")[1]))
-    line = primeFile.readline()
+    line = prime_file.readline()
 
-primeFile.close()
+prime_file.close()
 
-file2dump = open("hessopt/data/primes.pickle", 'wb')
-pickle.dump(primes, file2dump)
-file2dump.close()
+file_to_dump = open("hessopt/data/primes.pickle", 'wb')
+pickle.dump(primes, file_to_dump)
+file_to_dump.close()

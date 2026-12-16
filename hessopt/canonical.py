@@ -15,139 +15,139 @@ PRIMES_PICKLE = Path(__file__).resolve().parent / "data" / "primes.pickle"
 
 class CanonicalSubformFactory:
     def __init__(self):
-        self.subformId2node = {}
-        self.node2subformId = {}
+        self.subform_id_to_node = {}
+        self.node_to_subform_id = {}
         infile = open(PRIMES_PICKLE,'rb')
         self.primes = pickle.load(infile)
         infile.close()
-        self.currentPrime = 0
+        self.current_prime = 0
         
     def clean(self):
-        self.subformId2node = {}
-        self.node2subformId = {}
-        self.currentPrime = 0
+        self.subform_id_to_node = {}
+        self.node_to_subform_id = {}
+        self.current_prime = 0
         
-    def createSubform(self, node):
-        key = self.primes[self.currentPrime]
-        self.currentPrime += 1
-        self.subformId2node[key] = node
-        self.node2subformId[node] = key
+    def create_subform(self, node):
+        key = self.primes[self.current_prime]
+        self.current_prime += 1
+        self.subform_id_to_node[key] = node
+        self.node_to_subform_id[node] = key
                   
         return key
         
 
-def multiplyForms(form1, form2):
-    newForm = CanonicalForm()
+def multiply_forms(form1, form2):
+    new_form = CanonicalForm()
     
     for s1key in form1.subforms:
-        sub1Coeff = form1.subforms[s1key]
+        sub1_coeff = form1.subforms[s1key]
         for s2key in form2.subforms:
-            sub2Coeff = form2.subforms[s2key]
+            sub2_coeff = form2.subforms[s2key]
             
-            newKey = s1key*s2key
+            new_key = s1key*s2key
             
-            if not newKey in newForm.subforms:
-                newCoeff = sub1Coeff*sub2Coeff
-                newForm.subforms[newKey] = newCoeff
+            if not new_key in new_form.subforms:
+                new_coeff = sub1_coeff*sub2_coeff
+                new_form.subforms[new_key] = new_coeff
             else:
-                newCoeff = sub1Coeff*sub2Coeff  + newForm.subforms[newKey]
-                newForm.subforms[newKey] = newCoeff
+                new_coeff = sub1_coeff*sub2_coeff  + new_form.subforms[new_key]
+                new_form.subforms[new_key] = new_coeff
                 
-#    newForm.subforms =  OrderedDict( sorted(newForm.subforms.items()) )
-    return newForm
+#    new_form.subforms =  OrderedDict( sorted(new_form.subforms.items()) )
+    return new_form
 
-def addForms(form1, form2):
-    newForm = CanonicalForm()
+def add_forms(form1, form2):
+    new_form = CanonicalForm()
     
-    newForm.subforms.update(form1.subforms)
+    new_form.subforms.update(form1.subforms)
     
-    for subFormKey in form2.subforms:
-        if subFormKey in newForm.subforms:
-            newForm.subforms[subFormKey] += form2.subforms[subFormKey]
+    for sub_form_key in form2.subforms:
+        if sub_form_key in new_form.subforms:
+            new_form.subforms[sub_form_key] += form2.subforms[sub_form_key]
         else:
-            newForm.subforms[subFormKey] = form2.subforms[subFormKey]
+            new_form.subforms[sub_form_key] = form2.subforms[sub_form_key]
            
-    removeZeroSubforms(newForm)
-#    newForm.subforms =  OrderedDict( sorted(newForm.subforms.items()) )
-    return newForm
+    remove_zero_subforms(new_form)
+#    new_form.subforms =  OrderedDict( sorted(new_form.subforms.items()) )
+    return new_form
             
-def removeZeroSubforms(form):
+def remove_zero_subforms(form):
     for key in tuple(form.subforms.keys()):
         if form.subforms[key] == 0:
             del form.subforms[key]
 
-def subtractForms(form1, form2):
-    newForm = CanonicalForm()
+def subtract_forms(form1, form2):
+    new_form = CanonicalForm()
     
-    newForm.subforms.update(form1.subforms)
+    new_form.subforms.update(form1.subforms)
     
-    for subFormKey in form2.subforms:
-        if subFormKey in newForm.subforms:
-            newForm.subforms[subFormKey] -= form2.subforms[subFormKey]
+    for sub_form_key in form2.subforms:
+        if sub_form_key in new_form.subforms:
+            new_form.subforms[sub_form_key] -= form2.subforms[sub_form_key]
         else:
-            newForm.subforms[subFormKey] = -1*form2.subforms[subFormKey]
+            new_form.subforms[sub_form_key] = -1*form2.subforms[sub_form_key]
             
             
-    removeZeroSubforms(newForm)
-#    newForm.subforms =  OrderedDict( sorted(newForm.subforms.items()) )
-    return newForm
+    remove_zero_subforms(new_form)
+#    new_form.subforms =  OrderedDict( sorted(new_form.subforms.items()) )
+    return new_form
             
-def reverseFormSign(form):
-    newForm = CanonicalForm()
-    for subFormKey in form.subforms:
-        newForm.subforms[subFormKey] = -1*form.subforms[subFormKey]
+def reverse_form_sign(form):
+    new_form = CanonicalForm()
+    for sub_form_key in form.subforms:
+        new_form.subforms[sub_form_key] = -1*form.subforms[sub_form_key]
         
-#    newForm.subforms =  OrderedDict( sorted(newForm.subforms.items()) )
-    return newForm
+#    new_form.subforms =  OrderedDict( sorted(new_form.subforms.items()) )
+    return new_form
     
-def subformMultAtomDict( atomDict1, atomDict2):
-    atomDict = {}
+def subform_mult_atom_dict( atom_dict1, atom_dict2):
+    atom_dict = {}
     
-    for atomKey in atomDict1:
-        atomDict[atomKey] = atomDict1[atomKey]
+    for atom_key in atom_dict1:
+        atom_dict[atom_key] = atom_dict1[atom_key]
         
-    for atomKey in atomDict2:
-        if atomKey in atomDict:
-            atomDict[atomKey] += atomDict2[atomKey]
+    for atom_key in atom_dict2:
+        if atom_key in atom_dict:
+            atom_dict[atom_key] += atom_dict2[atom_key]
         else:
-            atomDict[atomKey] = atomDict2[atomKey]
+            atom_dict[atom_key] = atom_dict2[atom_key]
             
-    return atomDict
+    return atom_dict
 
-def atomDict2subformKey(atomDict):
-    atomKeys = []
+def atom_dict_to_subform_key(atom_dict):
+    atom_keys = []
     
-    for atomKey in atomDict:
-        power = atomDict[atomKey]
+    for atom_key in atom_dict:
+        power = atom_dict[atom_key]
         
         if power == 1:
-            atomKeys.append(atomKey)
+            atom_keys.append(atom_key)
         else:
-            atomKeys.append(atomKey+"^"+str(power))
+            atom_keys.append(atom_key+"^"+str(power))
             
-    return "*".join(sorted(atomKeys))
+    return "*".join(sorted(atom_keys))
     
 
 class CanonicalForm:
     def __init__(self):
         self.subforms = {}
     
-    def generateKey(self):
+    def generate_key(self):
 #        return hash(frozenset(self.subforms.items()))
         return int(hashlib.md5(str(sorted(self.subforms.items())).encode()).hexdigest(), 16)
 #        return int(hashlib.md5(str(self.subforms.items()).encode()).hexdigest(), 16)
 #        return int(hashlib.md5(json.dumps( self.subforms ).encode()).hexdigest(), 16)
 #        keyList = []
 #        
-#        for subKey in self.subforms:
-#            coeff = self.subforms[subKey]
+#        for sub_key in self.subforms:
+#            coeff = self.subforms[sub_key]
 #            
-#            newKey = str(subKey)
+#            new_key = str(sub_key)
 #            
 #            if coeff != 1:
-#                newKey += "*"+str(coeff)
+#                new_key += "*"+str(coeff)
 #            
-#            keyList.append( newKey )
+#            keyList.append( new_key )
 #            
 #        return int(hashlib.md5(("+".join(sorted( keyList ))).encode()).hexdigest(), 16)
     

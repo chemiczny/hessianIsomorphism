@@ -16,344 +16,344 @@ import pickle
     
 
 class CppParser:
-    def __init__(self, cppFile, variables2freeze = [], graphPickle = "test.pickle", frequentSubgraphPickle = "frequent.pickle"):
-        self.cppFile = cppFile
+    def __init__(self, cpp_file, variables_to_freeze = [], graph_pickle = "test.pickle", frequent_subgraph_pickle = "frequent.pickle"):
+        self.cpp_file = cpp_file
         self.function = None
-        self.graphPickle = graphPickle
-        self.frequentSubgraphsPickle = frequentSubgraphPickle
+        self.graph_pickle = graph_pickle
+        self.frequent_subgraphs_pickle = frequent_subgraph_pickle
         
         self.isomorphs = None
-        self.variables2freeze = variables2freeze
+        self.variables_to_freeze = variables_to_freeze
         
     def parse(self ):        
-        cppF = open(self.cppFile, 'r')
+        cpp_f = open(self.cpp_file, 'r')
         
-        line = cppF.readline()
+        line = cpp_f.readline()
         while not "void" in line:
-            line = cppF.readline()
+            line = cpp_f.readline()
             
 #            if "void" in line :
-        newFunction = GraphOptimizer(cppF, line, self.variables2freeze)
-        self.function = newFunction
+        new_function = GraphOptimizer(cpp_f, line, self.variables_to_freeze)
+        self.function = new_function
         
-        cppF.close()
-#        newFunction.findClusterSubgraphs(acceptableOperators = [ "+", "-", "*", "/", None ], acceptableKinds = [ "middle"  ] )
-#        newFunction.greedyScheme()
+        cpp_f.close()
+#        new_function.find_cluster_subgraphs(acceptable_operators = [ "+", "-", "*", "/", None ], acceptable_kinds = [ "middle"  ] )
+#        new_function.greedy_scheme()
 #        print("szukam klastrow ")
-#        newFunction.findClusterSubgraphs(acceptableOperators = [ "*" ], acceptableKinds = [ "middle" ] )
-#        newFunction.findClusterSubgraphs(acceptableOperators = [ "+" ], acceptableKinds = [ "middle" ] )
-#        newFunction.findClusterSubgraphs(acceptableOperators = [ "+" , "*" ], acceptableKinds = [ "middle" ] )
-#        newFunction.findClusterSubgraphs( )
-#        newFunction.rebuildGraph()
-#        newFunction.findClusters()
-#        print("przebudowuje graf ", len(newFunction.graph.nodes))
-#        newFunction.rebuildGraph()
-#        print("Done ",len(newFunction.graph.nodes) )
-#        newFunction.analysePools()
-#        newFunction.findDeadEnds()
-#        newFunction.rebuildGraph()
-#        newFunction.greedySchemeSum()
-#        newFunction.rebuildGraph()
-#        newFunction.strongDivisionReduction = True
-#        newFunction.findDeadEnds()
+#        new_function.find_cluster_subgraphs(acceptable_operators = [ "*" ], acceptable_kinds = [ "middle" ] )
+#        new_function.find_cluster_subgraphs(acceptable_operators = [ "+" ], acceptable_kinds = [ "middle" ] )
+#        new_function.find_cluster_subgraphs(acceptable_operators = [ "+" , "*" ], acceptable_kinds = [ "middle" ] )
+#        new_function.find_cluster_subgraphs( )
+#        new_function.rebuild_graph()
+#        new_function.find_clusters()
+#        print("przebudowuje graf ", len(new_function.graph.nodes))
+#        new_function.rebuild_graph()
+#        print("Done ",len(new_function.graph.nodes) )
+#        new_function.analyse_pools()
+#        new_function.find_dead_ends()
+#        new_function.rebuild_graph()
+#        new_function.greedy_scheme_sum()
+#        new_function.rebuild_graph()
+#        new_function.strong_division_reduction = True
+#        new_function.find_dead_ends()
         
-#        newFunction.rebuildGraph()
+#        new_function.rebuild_graph()
         
         #standard procedure start
-        newFunction.rebuildGraph()
-        newFunction.findDeadEnds()
-        if len(newFunction.graph.nodes) < 300000:
-            newFunction.strongDivisionReduction = True
-            newFunction.rebuildGraph()
-            newFunction.findDeadEnds()
-#        newFunction.rebuildGraph()
+        new_function.rebuild_graph()
+        new_function.find_dead_ends()
+        if len(new_function.graph.nodes) < 300000:
+            new_function.strong_division_reduction = True
+            new_function.rebuild_graph()
+            new_function.find_dead_ends()
+#        new_function.rebuild_graph()
         #standard procedure ends
         
         
-#        newFunction.greedySchemeGlobal()
-#        newFunction.greedySchemeSum()
-#        newFunction.greedyScheme()
+#        new_function.greedy_scheme_global()
+#        new_function.greedy_scheme_sum()
+#        new_function.greedy_scheme()
 
-#        newFunction.dumpNodeFormData('+175op', "beforeRebuild.log")
-#        newFunction.cleanForms()
+#        new_function.dump_node_form_data('+175op', "beforeRebuild.log")
+#        new_function.clean_forms()
         
-#        newFunction.findDeadEnds()
-#        newFunction.rebuildGraph()
-#        newFunction.findAlternativePathProt()
-#        newFunction.findClusterSubgraphs(acceptableOperators = [ "+", "-", "*", None ], acceptableKinds = [ "middle"  ] )
+#        new_function.find_dead_ends()
+#        new_function.rebuild_graph()
+#        new_function.find_alternative_path_prot()
+#        new_function.find_cluster_subgraphs(acceptable_operators = [ "+", "-", "*", None ], acceptable_kinds = [ "middle"  ] )
 #        print("szukam slepych uliczek")
-#        newFunction.findDeadEnds()
-#        newFunction.rebuildGraph()
+#        new_function.find_dead_ends()
+#        new_function.rebuild_graph()
 #        print("Analizuje nawiasy: ")
-#        newFunction.simplifyBrackets()
-#        newFunction.rebuildGraph()
-#        newFunction.histogrameOfdevideInputs()
-#        newFunction.dumplOutputCanonicalForm("canonicalOutputs.dat")
-#        newFunction.findClusters()
-#        newFunction.rebuildGraph()
-#        newFunction.simplifyBrackets()
-#        newFunction.rebuildGraph()
+#        new_function.simplify_brackets()
+#        new_function.rebuild_graph()
+#        new_function.histogram_of_divide_inputs()
+#        new_function.dump_output_canonical_form("canonicalOutputs.dat")
+#        new_function.find_clusters()
+#        new_function.rebuild_graph()
+#        new_function.simplify_brackets()
+#        new_function.rebuild_graph()
 #        print("znowu szukam klastrów")
-#        newFunction.findClusters()
-#        newFunction.rebuildGraph()
-#        newFunction.multiplyNodes()
-#        newFunction.rebuildGraph()
-#        newFunction.histogramOfSuccessors()
+#        new_function.find_clusters()
+#        new_function.rebuild_graph()
+#        new_function.multiply_nodes()
+#        new_function.rebuild_graph()
+#        new_function.histogram_of_successors()
 #        print("szukam klastrow ")
-#        newFunction.findClusters()
-#        print("przebudowuje graf ", len(newFunction.graph.nodes))
-#        newFunction.rebuildGraph()
-#        print("Done ",len(newFunction.graph.nodes) )
+#        new_function.find_clusters()
+#        print("przebudowuje graf ", len(new_function.graph.nodes))
+#        new_function.rebuild_graph()
+#        print("Done ",len(new_function.graph.nodes) )
         
-    def rewriteCppFile(self, destiny):
+    def rewrite_cpp_file(self, destiny):
         if not self.function:
             return
         
-        destinyFile = open(destiny, 'w')
+        destiny_file = open(destiny, 'w')
         
-        cppF = open(self.cppFile, 'r')
+        cpp_f = open(self.cpp_file, 'r')
         
-        line = cppF.readline()
+        line = cpp_f.readline()
         while not "void" in line:
             if '//#pragma GCC optimize ("O0")' in line:
-                destinyFile.write('#pragma GCC optimize ("O0")\n')
+                destiny_file.write('#pragma GCC optimize ("O0")\n')
             else:
-                destinyFile.write(line)
+                destiny_file.write(line)
                 
-            line = cppF.readline()
+            line = cpp_f.readline()
             
-        cppF.close()
+        cpp_f.close()
         
         function = self.function
         
-        function.writeFunctionFromGraph( function.name , destinyFile)
+        function.write_function_from_graph( function.name , destiny_file)
         
-        destinyFile.close()
+        destiny_file.close()
         
-    def writeTest(self, testFilename , variablesValues,  testCase = "prediction" ):
+    def write_test(self, test_filename , variables_values,  test_case = "prediction" ):
         if self.function == None:
             print("No function to test")
             return
         
-        varNames = list(variablesValues.keys())
-        for var1, var2 in combinations(varNames, 2):
+        var_names = list(variables_values.keys())
+        for var1, var2 in combinations(var_names, 2):
             if var1 in var2 or var2 in var1:
                 print("Variables overlapping!")
                 print(var1, var2)
                 return
         
-        newFunction = self.function
+        new_function = self.function
         
-        testFile = open(testFilename ,'w')
+        test_file = open(test_filename ,'w')
         
-        testFile.write("#include <cmath>\n")
-        testFile.write("#include <iostream>\n")
-        testFile.write("#include <cstdlib>\n")
-        testFile.write("namespace {\n")
-        testFile.write("   const double Pi = M_PI;\n")
-        testFile.write("} \n\n")
+        test_file.write("#include <cmath>\n")
+        test_file.write("#include <iostream>\n")
+        test_file.write("#include <cstdlib>\n")
+        test_file.write("namespace {\n")
+        test_file.write("   const double Pi = M_PI;\n")
+        test_file.write("} \n\n")
         
-        cppF = open(self.cppFile, 'r')
+        cpp_f = open(self.cpp_file, 'r')
         
-        line = cppF.readline()
+        line = cpp_f.readline()
         while not "void" in line:
-            line = cppF.readline()
+            line = cpp_f.readline()
             
         while not "}" in line:
-            testFile.write(line)
-            line = cppF.readline()
+            test_file.write(line)
+            line = cpp_f.readline()
             
-        testFile.write(line)
-        cppF.close()
+        test_file.write(line)
+        cpp_f.close()
         
-        newFunction.writeFunctionFromGraph( "dupa" , testFile )
-#        newFunction.histogramOfLevels("+")
-#        newFunction.histogramOfLevels("*")
-#        newFunction.histogramOfLevels("/")
-#        newFunction.histogramOfLevels("-")
-#        newFunction.analyseSubGraphOverlaping()
-#        arraysSize = str(newFunction.maxOutputSize+1)
-#        print("najwiekszy wymiar tablicy wyjsciowej: ",newFunction.maxOutputSize+1)
-        testFile.write("\n\nint main() { \n")
+        new_function.write_function_from_graph( "dupa" , test_file )
+#        new_function.histogram_of_levels("+")
+#        new_function.histogram_of_levels("*")
+#        new_function.histogram_of_levels("/")
+#        new_function.histogram_of_levels("-")
+#        new_function.analyse_subgraph_overlapping()
+#        arraysSize = str(new_function.maxOutputSize+1)
+#        print("najwiekszy wymiar tablicy wyjsciowej: ",new_function.maxOutputSize+1)
+        test_file.write("\n\nint main() { \n")
         
-#        arraySize = "[27]"
+#        array_size = "[27]"
         
-        for varName in newFunction.inputs:
-            if not varName in variablesValues:
+        for var_name in new_function.inputs:
+            if not var_name in variables_values:
                 print("Missing variable!")
-                print(varName)
-            variableType = newFunction.inputs[varName].type
-            if "double*" in variableType:
-                testFile.write("\tdouble "+varName + "[] = "+str(variablesValues[varName]) + " ;\n"  )
+                print(var_name)
+            variable_type = new_function.inputs[var_name].type
+            if "double*" in variable_type:
+                test_file.write("\tdouble "+var_name + "[] = "+str(variables_values[var_name]) + " ;\n"  )
             else:
-                testFile.write("\t"+variableType+" "+varName + " = "+str(variablesValues[varName]) + " ;\n"  )
+                test_file.write("\t"+variable_type+" "+var_name + " = "+str(variables_values[var_name]) + " ;\n"  )
 
-        testFile.write("\n")
-        for varName in newFunction.outputs:
-            maxIndex = 0
-            for value in newFunction.outputIndexes[varName]:
-                valueReplaced = value
-                for varNam in variablesValues:
-                    valueReplaced = valueReplaced.replace( varNam, str(variablesValues[varNam]) )
-                integerValue = eval( valueReplaced)
+        test_file.write("\n")
+        for var_name in new_function.outputs:
+            max_index = 0
+            for value in new_function.output_indexes[var_name]:
+                value_replaced = value
+                for var_nam in variables_values:
+                    value_replaced = value_replaced.replace( var_nam, str(variables_values[var_nam]) )
+                integer_value = eval( value_replaced)
                 
-                maxIndex = max(maxIndex, integerValue)
-            arraySize =  str(maxIndex + 1)
+                max_index = max(max_index, integer_value)
+            array_size =  str(max_index + 1)
             
-            testFile.write("\tdouble " + varName + "_ref["+arraySize+"] = {0};\n" )
-            testFile.write("\tdouble " + varName + "_2test["+arraySize+"] = {0};\n" )
+            test_file.write("\tdouble " + var_name + "_ref["+array_size+"] = {0};\n" )
+            test_file.write("\tdouble " + var_name + "_2test["+array_size+"] = {0};\n" )
             
-        testFile.write("\n")
+        test_file.write("\n")
             
-        referenceArgumentsList = []
-        testArgumentsList = []
+        reference_arguments_list = []
+        test_arguments_list = []
         
-        for argument in newFunction.arguments:
-            varName = argument.name
-            if varName in newFunction.outputs:
-                referenceArgumentsList.append( varName + "_ref" )
-                testArgumentsList.append(varName + "_2test")
+        for argument in new_function.arguments:
+            var_name = argument.name
+            if var_name in new_function.outputs:
+                reference_arguments_list.append( var_name + "_ref" )
+                test_arguments_list.append(var_name + "_2test")
             else:
-                referenceArgumentsList.append( varName )
-                testArgumentsList.append(varName)
+                reference_arguments_list.append( var_name )
+                test_arguments_list.append(var_name)
         
-        if testCase == "prediction":
+        if test_case == "prediction":
             
-            testFile.write("\t"+newFunction.name+"("+" , ".join(referenceArgumentsList)+" );\n")
-            testFile.write("\tdupa( "+ " , ".join(testArgumentsList) +" );\n\n")
+            test_file.write("\t"+new_function.name+"("+" , ".join(reference_arguments_list)+" );\n")
+            test_file.write("\tdupa( "+ " , ".join(test_arguments_list) +" );\n\n")
             
-            testFile.write("\tint testsFailed = 0;\n")
-            testFile.write("\tint testsExecuted = 0;\n")
-            testFile.write("\tint allValues = 0;\n")
-            testFile.write("\tdouble diff;\n\n")
-            for varName in newFunction.outputs:
-                indexValues = []
+            test_file.write("\tint testsFailed = 0;\n")
+            test_file.write("\tint testsExecuted = 0;\n")
+            test_file.write("\tint allValues = 0;\n")
+            test_file.write("\tdouble diff;\n\n")
+            for var_name in new_function.outputs:
+                index_values = []
                 
-                for value in newFunction.outputIndexes[varName]:
-                    valueReplaced = value
-                    for varNam in variablesValues:
-                        valueReplaced = valueReplaced.replace( varNam, str(variablesValues[varNam]) )
+                for value in new_function.output_indexes[var_name]:
+                    value_replaced = value
+                    for var_nam in variables_values:
+                        value_replaced = value_replaced.replace( var_nam, str(variables_values[var_nam]) )
                     
-                    indexValues.append(str(eval( valueReplaced)))
+                    index_values.append(str(eval( value_replaced)))
                     
-                testFile.write("\tint indexes_"+varName + "[] = {" + " , ".join(indexValues) + " };\n"  )
-                testFile.write("\tallValues += "+str(len(indexValues))+";\n")
-                testFile.write("\tfor ( int i = 0; i < "+str(len(indexValues))+"; i++) {\n")
+                test_file.write("\tint indexes_"+var_name + "[] = {" + " , ".join(index_values) + " };\n"  )
+                test_file.write("\tallValues += "+str(len(index_values))+";\n")
+                test_file.write("\tfor ( int i = 0; i < "+str(len(index_values))+"; i++) {\n")
                 
-                referenceVar = varName+"_ref[indexes_"+varName + "[i]]"
-                testVar = varName+"_2test[indexes_"+varName + "[i]]"
+                reference_var = var_name+"_ref[indexes_"+var_name + "[i]]"
+                test_var = var_name+"_2test[indexes_"+var_name + "[i]]"
                 
-                testFile.write("\t\tdiff = std::abs("+referenceVar + " - " + testVar + " );\n " )
-                testFile.write("\t\tif ( std::abs("+referenceVar+") >  1e-8 ) {\n")
-                testFile.write("\t\t\ttestsExecuted += 1;\n")
-                testFile.write("\t\t\tif ( diff > 0.000001*std::abs("+referenceVar+")  ) { \n")
-                testFile.write("\t\t\t\ttestsFailed += 1;\n")
-                testFile.write('\t\t\t\tstd::cout<<"obtained vs reference"<<std::endl;\n')
-                testFile.write('\t\t\t\tstd::cout<<'+testVar+'<<" "<<'+referenceVar+'<<std::endl;\n')
-                testFile.write('\t\t\t\tstd::cout<<"'+varName+'"<<" "<<i<<std::endl;\n')
-                testFile.write("\t\t}}\n")
-                testFile.write("\t}\n\n")
+                test_file.write("\t\tdiff = std::abs("+reference_var + " - " + test_var + " );\n " )
+                test_file.write("\t\tif ( std::abs("+reference_var+") >  1e-8 ) {\n")
+                test_file.write("\t\t\ttestsExecuted += 1;\n")
+                test_file.write("\t\t\tif ( diff > 0.000001*std::abs("+reference_var+")  ) { \n")
+                test_file.write("\t\t\t\ttestsFailed += 1;\n")
+                test_file.write('\t\t\t\tstd::cout<<"obtained vs reference"<<std::endl;\n')
+                test_file.write('\t\t\t\tstd::cout<<'+test_var+'<<" "<<'+reference_var+'<<std::endl;\n')
+                test_file.write('\t\t\t\tstd::cout<<"'+var_name+'"<<" "<<i<<std::endl;\n')
+                test_file.write("\t\t}}\n")
+                test_file.write("\t}\n\n")
                 
-            testFile.write("""
+            test_file.write("""
                 std::cout<<"Values checked: "<<allValues<<" of: "<<allValues<<std::endl;
                 std::cout<<"Tests failed: "<<testsFailed<<::std::endl;
                 """)
         else:
-            testFile.write("""
+            test_file.write("""
             const clock_t begin_old_time = clock();
             for( int i = 0; i < 1000000 ; i ++ )\n""")
-            testFile.write("     "+newFunction.name+"("+" , ".join(referenceArgumentsList)+" );\n")
-            testFile.write("""
+            test_file.write("     "+new_function.name+"("+" , ".join(reference_arguments_list)+" );\n")
+            test_file.write("""
             const clock_t old_time = clock() - begin_old_time;
             const clock_t begin_new_time = clock();
             for( int i = 0; i < 1000000 ; i ++ )\n""")
-            testFile.write("     dupa( "+ " , ".join(testArgumentsList) +" );\n")
-            testFile.write("""
+            test_file.write("     dupa( "+ " , ".join(test_arguments_list) +" );\n")
+            test_file.write("""
             const clock_t new_time = clock() - begin_new_time;
             std::cout<<"stary czas: "<<old_time<<std::endl;
             std::cout<<"nowy  czas: "<<new_time<<std::endl;
             """)
-        testFile.write("return 0;\n}\n")
+        test_file.write("return 0;\n}\n")
         
-        testFile.close()
+        test_file.close()
         
-    def saveGraphFunction(self):
-        file2dump = open(self.graphPickle, 'wb')
-        pickle.dump(self.function, file2dump)
-        file2dump.close()
+    def save_graph_function(self):
+        file_to_dump = open(self.graph_pickle, 'wb')
+        pickle.dump(self.function, file_to_dump)
+        file_to_dump.close()
     
-    def loadGraphFunction(self):
-        infile = open(self.graphPickle,'rb')
+    def load_graph_function(self):
+        infile = open(self.graph_pickle,'rb')
         self.function = pickle.load(infile)
         infile.close()
         
 #    def initSubgraphs(self, minSup):
 #        self.isomorphs = IsomorphCollection(self.functions[0], minSup)
         
-    def getOccurence(self):
-        return self.isomorphs.getOccurence()
+    def get_occurrence(self):
+        return self.isomorphs.get_occurrence()
         
-    def subgraphsGrowth(self):
-        self.isomorphs.isomorphsGrowth()
+    def subgraphs_growth(self):
+        self.isomorphs.isomorphs_growth()
 
-    def replaceIsomorphWithFunction(self, isomorphKey, functionName):
-        actualFunction = self.functions[0]
-        for isomorph in self.isomorphs.isomorphs[isomorphKey]:
-            allNodes = set(isomorph.selectedNodes)
-            outputNodes = set(isomorph.outputNodes)
-            inputNodes = set(isomorph.inputNodes)
+    def replace_isomorph_with_function(self, isomorph_key, function_name):
+        actual_function = self.functions[0]
+        for isomorph in self.isomorphs.isomorphs[isomorph_key]:
+            all_nodes = set(isomorph.selected_nodes)
+            output_nodes = set(isomorph.output_nodes)
+            input_nodes = set(isomorph.input_nodes)
             
-            nodes2delete = allNodes - outputNodes
-            nodes2delete -= inputNodes
+            nodes_to_delete = all_nodes - output_nodes
+            nodes_to_delete -= input_nodes
             
-            if len(outputNodes) > 1 :
+            if len(output_nodes) > 1 :
                 raise Exception("Inserting subgraph with more than one output is not yet implemented")
                 
-            actualFunction.graph.remove_nodes_from(nodes2delete)
+            actual_function.graph.remove_nodes_from(nodes_to_delete)
             
-            outputNode = isomorph.outputNodes[0]
-            actualFunction.changeNodeOperator(outputNode, functionName, isomorph.inputNodes , "prefixBrackets" )
+            output_node = isomorph.output_nodes[0]
+            actual_function.change_node_operator(output_node, function_name, isomorph.input_nodes , "prefix_brackets" )
             
             
-#        actualFunction.rebuildGraph()
+#        actual_function.rebuild_graph()
 
 if __name__ == "__main__":
-#    testFile = "testData/short.cpp"
-#    testFile = "testData/d2_ne_ss_AA.ey.cpp"
-#    testFile = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_pdpd_AB.ey.cpp"
-    testFile = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_psss_AC.ey.cpp"
-#    testFile = "testData/overlapGradients/d_overlap10.ey.cpp"
-#    testFile = "overlapGradientParsedForm/d_overlap10.ey.cpp"
-#    testFile = "testData/d1_ee/d_ee_ddps_A4.ey.cpp"
-#    testFile = "/home/michal/Projects/hessianIsomorphism/testData/gto_d1_kit/d_ee_dddd.ey.cpp"
-#    testFile = "/home/michal/Projects/hessianIsomorphism/testData/vneGradients/d_ne_dd_A0.ey.cpp"
-#    testFile = "/home/michal/Projects/niedoida/gto_d1_kit/src/d_ee_dddd_A3.ey.cpp"
-#    testFile = "testData/d2_ee_ppps_AA.ey.cpp"
-#    frozenVariables = set([ "xAB", "yAB", "zAB", "xCD", "yCD", "zCD" ])
-#    frozenVariables = []
-    frozenVariables = set([ "xAB", "yAB", "zAB", "xCD", "yCD", "zCD", "xP" , "yP", "zP", "xQ", "yQ", "zQ", "p", "q" ])
-    cppParser = CppParser(testFile, variables2freeze=frozenVariables)
-    cppParser.parse()
-#    cppParser.saveGraphFunction()
-#    cppParser.loadGraphFunction()
-    varValues  = { "ae" : 1.1, "xA" : 1.1, "yA" : 3.3, "zA" : 1.6, "be" : 1.7,
+#    test_file = "testData/short.cpp"
+#    test_file = "testData/d2_ne_ss_AA.ey.cpp"
+#    test_file = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_pdpd_AB.ey.cpp"
+    test_file = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_psss_AC.ey.cpp"
+#    test_file = "testData/overlapGradients/d_overlap10.ey.cpp"
+#    test_file = "overlapGradientParsedForm/d_overlap10.ey.cpp"
+#    test_file = "testData/d1_ee/d_ee_ddps_A4.ey.cpp"
+#    test_file = "/home/michal/Projects/hessianIsomorphism/testData/gto_d1_kit/d_ee_dddd.ey.cpp"
+#    test_file = "/home/michal/Projects/hessianIsomorphism/testData/vneGradients/d_ne_dd_A0.ey.cpp"
+#    test_file = "/home/michal/Projects/niedoida/gto_d1_kit/src/d_ee_dddd_A3.ey.cpp"
+#    test_file = "testData/d2_ee_ppps_AA.ey.cpp"
+#    frozen_variables = set([ "xAB", "yAB", "zAB", "xCD", "yCD", "zCD" ])
+#    frozen_variables = []
+    frozen_variables = set([ "xAB", "yAB", "zAB", "xCD", "yCD", "zCD", "xP" , "yP", "zP", "xQ", "yQ", "zQ", "p", "q" ])
+    cpp_parser = CppParser(test_file, variables_to_freeze=frozen_variables)
+    cpp_parser.parse()
+#    cpp_parser.save_graph_function()
+#    cpp_parser.load_graph_function()
+    var_values  = { "ae" : 1.1, "xA" : 1.1, "yA" : 3.3, "zA" : 1.6, "be" : 1.7,
                   "xB" : -0.9, "yB" : 0.3, "zB" : 0.6, "ce" : 1.3, "xC" : 1.4, 
                   "yC" : 1.8, "zC" : 1.2, "de" : 1.3, "xD" : -1.1, "yD" : 1.9, 
                   "zD" : 1.3, "bs" : "{ 0.7, 1.3, 1.5, 1.1, 0.8, 0.2, 0.15, 0.12, 0.1, 0.05}" }
     
-#    varValues  = { "ae" : 1.1, "xAB" : 1.1, "yAB" : 3.3, "zAB" : 1.6, "be" : 1.7,
+#    var_values  = { "ae" : 1.1, "xAB" : 1.1, "yAB" : 3.3, "zAB" : 1.6, "be" : 1.7,
 #                  "cc" : 1.3, "matrix_size" : 3, "Ai" : 0, "Bi" : 1}
-    cppParser.writeTest("dupa.cpp", varValues, testCase="prediction")
-#    cppParser.writeTest("dupa.cpp", testCase="performance")
+    cpp_parser.write_test("dupa.cpp", var_values, test_case="prediction")
+#    cpp_parser.write_test("dupa.cpp", test_case="performance")
     
     
     
 #    test = Function()
-#    test.arguments += test.getArgsFromLine(" const double* bs")
-#    test.splitArguments()
+#    test.arguments += test.get_args_from_line(" const double* bs")
+#    test.split_arguments()
 #    print(test.inputs, test.inputs["bs"].type)
-#    test.insertExpression2Graph( "1-3*2/Pi*(bs[0]+std::pow(5*(3+4)*3*3*3*4, 2))")
-#    test.insertExpression2Graph( "1+3*2+std::sqrt(Pi)*((2+3)*3*9)")
-#    test.insertExpression2Graph( "2*3*4*5+1")
-#    print(test.getNextNode(["(", "2", ")"]))
-#    test.plotGraph()
+#    test.insert_expression_to_graph( "1-3*2/Pi*(bs[0]+std::pow(5*(3+4)*3*3*3*4, 2))")
+#    test.insert_expression_to_graph( "1+3*2+std::sqrt(Pi)*((2+3)*3*9)")
+#    test.insert_expression_to_graph( "2*3*4*5+1")
+#    print(test.get_next_node(["(", "2", ")"]))
+#    test.plot_graph()

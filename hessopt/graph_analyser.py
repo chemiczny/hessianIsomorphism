@@ -10,37 +10,37 @@ import networkx as nx
 from copy import deepcopy
 
 class GraphAnalyser:
-    def analyseSubGraphOverlaping(self):
-        totalNodesNo = len( list( self.graph.nodes ) )
+    def analyse_subgraph_overlapping(self):
+        total_nodes_no = len( list( self.graph.nodes ) )
         
         report = open("subgraphReport.dat", 'w')
-        output2nodeSet = {}
+        output_to_node_set = {}
         
-        for outputName in self.outputs2nodes:
-            outputNode = self.outputs2nodes[outputName]
+        for output_name in self.outputs_to_nodes:
+            output_node = self.outputs_to_nodes[output_name]
             
-            output2nodeSet[outputName] = self.getSubNodes(outputNode) 
-            subNodesNo = len( output2nodeSet[outputName] )
-            percentage = float(subNodesNo)*100/totalNodesNo
+            output_to_node_set[output_name] = self.get_sub_nodes(output_node) 
+            sub_nodes_no = len( output_to_node_set[output_name] )
+            percentage = float(sub_nodes_no)*100/total_nodes_no
             
-            report.write( outputName +";"+  str(subNodesNo) + ";" + str(totalNodesNo) + ";" + str( percentage )+"\n"  )
+            report.write( output_name +";"+  str(sub_nodes_no) + ";" + str(total_nodes_no) + ";" + str( percentage )+"\n"  )
             
             
         report.close()
         
         report = open("subgraphOverlapping.dat", 'w')
         
-        outputNames = list(output2nodeSet.keys())
+        output_names = list(output_to_node_set.keys())
         
-        for index, key1 in enumerate(outputNames):
-            for key2 in outputNames[index+1:]:
-                overlapping = output2nodeSet[key1] & output2nodeSet[key2]
+        for index, key1 in enumerate(output_names):
+            for key2 in output_names[index+1:]:
+                overlapping = output_to_node_set[key1] & output_to_node_set[key2]
                 
-                percentage1 = float(len(overlapping))*100/len(output2nodeSet[key1] )
-                percentage2 = float(len(overlapping))*100/len(output2nodeSet[key2] )
+                percentage1 = float(len(overlapping))*100/len(output_to_node_set[key1] )
+                percentage2 = float(len(overlapping))*100/len(output_to_node_set[key2] )
                 
-                report.write( key1 +" ; "+ str(len(output2nodeSet[key1] )) + " ; "+
-                             str(percentage1) + " ; " + key2 +" ; "+ str(len(output2nodeSet[key2] )) + 
+                report.write( key1 +" ; "+ str(len(output_to_node_set[key1] )) + " ; "+
+                             str(percentage1) + " ; " + key2 +" ; "+ str(len(output_to_node_set[key2] )) + 
                              " ; "+  str(percentage2) + " ; "+ str(max(percentage1, percentage2)) + "\n")
                 
         
@@ -49,60 +49,60 @@ class GraphAnalyser:
         report = open("subgraphOperators.dat", 'w')
         report.write("out name ; + ; * ; - ; / \n")
         
-        for key in output2nodeSet:
-            nodeSet = output2nodeSet[key]
+        for key in output_to_node_set:
+            node_set = output_to_node_set[key]
             
-            plusNo = 0
-            multNo = 0
-            subNo = 0
-            devNo = 0
+            plus_no = 0
+            mult_no = 0
+            sub_no = 0
+            dev_no = 0
             
-            for node in nodeSet:
+            for node in node_set:
                 if not "operator" in self.graph.nodes[node]:
                     continue
                 
                 operator = self.graph.nodes[node]["operator"]
                 
                 if operator == "+":
-                    plusNo += 1
+                    plus_no += 1
                 elif operator == "*":
-                    multNo += 1
+                    mult_no += 1
                 elif operator == "-":
-                    subNo += 1
+                    sub_no += 1
                 elif operator == "/":
-                    devNo += 1
+                    dev_no += 1
                     
-            report.write( key + " ; " + str(plusNo) + " ; " + str(multNo) + " ; " + str(subNo) + " ; " + str(devNo) + "\n" )
+            report.write( key + " ; " + str(plus_no) + " ; " + str(mult_no) + " ; " + str(sub_no) + " ; " + str(dev_no) + "\n" )
         
         
         report.close()
         
-    def analysePools(self):
-        graphTemp = deepcopy(self.graph)
+    def analyse_pools(self):
+        graph_temp = deepcopy(self.graph)
         
-        nodes2remove = []
-        for node in graphTemp.nodes:
-            if not "operator" in graphTemp.nodes[node]:
+        nodes_to_remove = []
+        for node in graph_temp.nodes:
+            if not "operator" in graph_temp.nodes[node]:
                 continue
             
-            if graphTemp.nodes[node]["operator"] == "/":
-                nodes2remove.append(node)
+            if graph_temp.nodes[node]["operator"] == "/":
+                nodes_to_remove.append(node)
                 
-        graphTemp.remove_nodes_from(nodes2remove)
+        graph_temp.remove_nodes_from(nodes_to_remove)
         
         print("Niezalezne komponenty po usunieciu dzielenia:")
         i = 0
-        for component in nx.weakly_connected_components(graphTemp):
+        for component in nx.weakly_connected_components(graph_temp):
             print(len(component))
             i += 1
         
         print("Liczba wszystkich niezależnych komponentow: ", i)
         
-    def dumplOutputCanonicalForm(self, file2write):
-        f2w = open(file2write, 'w')
+    def dump_output_canonical_form(self, file_to_write):
+        f2w = open(file_to_write, 'w')
         
-        for key in self.key2uniqueOperatorNodes:
-            node = self.key2uniqueOperatorNodes[key]
+        for key in self.key_to_unique_operator_nodes:
+            node = self.key_to_unique_operator_nodes[key]
             kind = self.graph.nodes[node]["kind"]
             if kind == "output" and self.graph.nodes[node]["operator"] != "/":
 #                f2w.write(self.graph.nodes[node]["variable"])
@@ -118,14 +118,14 @@ class GraphAnalyser:
         
         f2w.close()
         
-    def histogramOfLevels(self, operator):
-        levelsList = []
+    def histogram_of_levels(self, operator):
+        levels_list = []
 #        outputLevelsFile = open("outputLevels.log", 'w')
         
         for node in self.graph.nodes:
             if "operator" in self.graph.nodes[node]:
                 if self.graph.nodes[node]["operator"] == operator:
-                    levelsList.append( self.graph.nodes[node]["level"])
+                    levels_list.append( self.graph.nodes[node]["level"])
             
 #            if self.graph.nodes[node]["kind"] == "output":
 #                outputLevelsFile.write(  self.graph.nodes[node]["variable"] + " ; " +str( self.graph.nodes[node]["level"] )+"\n" )
@@ -133,7 +133,7 @@ class GraphAnalyser:
             
 #        outputLevelsFile.close()
         plt.figure()
-        n, bins, patches = plt.hist(levelsList, 150, density=False, facecolor='g', alpha=0.75)
+        n, bins, patches = plt.hist(levels_list, 150, density=False, facecolor='g', alpha=0.75)
 
 
         plt.xlabel('Level')
@@ -142,14 +142,14 @@ class GraphAnalyser:
         plt.grid(True)
         plt.show()
         
-    def histogrameOfdevideInputs(self):
-        levelsList = []
-        uniqueDeviders= set([])
-        devidesNo = 0
+    def histogram_of_divide_inputs(self):
+        levels_list = []
+        unique_dividers= set([])
+        divides_no = 0
         for node in self.graph.nodes:
             if "operator" in self.graph.nodes[node]:
                 if self.graph.nodes[node]["operator"] == "/":
-                    devidesNo += 1
+                    divides_no += 1
                     pred = list(self.graph.predecessors(node))
                     order1 = self.graph[pred[0]][node]["order"]
                     order2 = self.graph[pred[1]][node]["order"]
@@ -160,13 +160,13 @@ class GraphAnalyser:
                     else:
                         divider = pred[1]
                     
-                    uniqueDeviders.add(divider)
-                    levelsList.append(  self.graph.nodes[divider]["level"]   )
+                    unique_dividers.add(divider)
+                    levels_list.append(  self.graph.nodes[divider]["level"]   )
             
-        print("Devides no: ", devidesNo)
-        print("Number of unique deviders: ", len(uniqueDeviders))
+        print("Devides no: ", divides_no)
+        print("Number of unique deviders: ", len(unique_dividers))
         plt.figure()
-        n, bins, patches = plt.hist(levelsList, 150, density=False, facecolor='g', alpha=0.75)
+        n, bins, patches = plt.hist(levels_list, 150, density=False, facecolor='g', alpha=0.75)
 
 
         plt.xlabel('Level')
@@ -175,13 +175,13 @@ class GraphAnalyser:
         plt.grid(True)
         plt.show()
         
-    def histogramOfSuccessors(self):
-        succesorsNoList = []
+    def histogram_of_successors(self):
+        successors_no_list = []
         
         for node in self.graph.nodes:
-            succesorsNoList.append( len(list(self.graph.successors( node))))
+            successors_no_list.append( len(list(self.graph.successors( node))))
             
-        n, bins, patches = plt.hist(succesorsNoList, 50, density=True, facecolor='g', alpha=0.75)
+        n, bins, patches = plt.hist(successors_no_list, 50, density=True, facecolor='g', alpha=0.75)
 
 
         plt.xlabel('SuccesorsNo')

@@ -25,6 +25,7 @@ if isfile('divisionReductionStatus.log'):
     remove('divisionReductionStatus.log')
     
 for automateuszFile in sorted(automateuszFiles, reverse = True):
+    print(automateuszFile)
     pickleFile = join(pickleDir, basename(automateuszFile).replace("ey.cpp", "pickle")  )
     newFile = join( parsedDir, basename(automateuszFile) )
     frozenVariables = set([ "xAB", "yAB", "zAB", "xCD", "yCD", "zCD", "xP" , "yP", "zP", "xQ", "yQ", "zQ", "p", "q" ])

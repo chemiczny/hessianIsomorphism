@@ -1,0 +1,25 @@
+# Python / editors
+.venv/
+__pycache__/
+*~
+
+# Extracted input data -- the sources are the archives testData/*.tar.xz
+testData/*/
+
+# Generated outputs
+*ParsedForm/
+automateuszParsedFormFull/
+pickled/
+*.pickle
+!primes.pickle
+*.log
+*.profile
+canonicalOutputs.dat
+dupa.cpp
+a.out
+*.out
+
+# Large local-only material
+automateusz_lib_reference/
+P-1000000.txt
+papers/

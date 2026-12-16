@@ -29,8 +29,8 @@ if not isdir(parsedDir):
 #fileB = "/home/michal/Projects/hessianIsomorphism/testData/mergingData/d_ne_dd_B0.ey.cpp"
     
 fileA = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_psss_AC.ey.cpp"
-#fileB = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_ppss_AA.ey.cpp"
-fileB = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_psss_ACrenamed.ey.cpp"
+fileB = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_ppss_AC.ey.cpp"
+#fileB = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_psss_ACrenamed.ey.cpp"
 
 resultFile = join( parsedDir, "fatality.cpp" )
 

@@ -9,7 +9,7 @@ from graphParser import GraphParser
 from time import time
 import networkx as nx
 from copy import deepcopy
-import matplotlib.pyplot as plt
+#import matplotlib.pyplot as plt
 #from math import ceil, sqrt
 from collections import defaultdict
 from canonical import CanonicalForm
@@ -1593,6 +1593,7 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
             predecessors = list(self.graph.predecessors(node))
             key = self.graph.nodes[node]["canonicalKey"]
             self.graph.remove_node(node)
+            
             del self.key2uniqueOperatorNodes[key]
             
             deletedAtoms += 1

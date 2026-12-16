@@ -7,6 +7,8 @@ Created on Fri Nov 29 11:01:07 2019
 """
 import pickle
 import hashlib 
+#from collections import OrderedDict
+#import json
 
 class CanonicalSubformFactory:
     def __init__(self):
@@ -48,6 +50,7 @@ def multiplyForms(form1, form2):
                 newCoeff = sub1Coeff*sub2Coeff  + newForm.subforms[newKey]
                 newForm.subforms[newKey] = newCoeff
                 
+#    newForm.subforms =  OrderedDict( sorted(newForm.subforms.items()) )
     return newForm
 
 def addForms(form1, form2):
@@ -62,6 +65,7 @@ def addForms(form1, form2):
             newForm.subforms[subFormKey] = form2.subforms[subFormKey]
            
     removeZeroSubforms(newForm)
+#    newForm.subforms =  OrderedDict( sorted(newForm.subforms.items()) )
     return newForm
             
 def removeZeroSubforms(form):
@@ -82,6 +86,7 @@ def subtractForms(form1, form2):
             
             
     removeZeroSubforms(newForm)
+#    newForm.subforms =  OrderedDict( sorted(newForm.subforms.items()) )
     return newForm
             
 def reverseFormSign(form):
@@ -89,6 +94,7 @@ def reverseFormSign(form):
     for subFormKey in form.subforms:
         newForm.subforms[subFormKey] = -1*form.subforms[subFormKey]
         
+#    newForm.subforms =  OrderedDict( sorted(newForm.subforms.items()) )
     return newForm
     
 def subformMultAtomDict( atomDict1, atomDict2):
@@ -126,6 +132,8 @@ class CanonicalForm:
     def generateKey(self):
 #        return hash(frozenset(self.subforms.items()))
         return int(hashlib.md5(str(sorted(self.subforms.items())).encode()).hexdigest(), 16)
+#        return int(hashlib.md5(str(self.subforms.items()).encode()).hexdigest(), 16)
+#        return int(hashlib.md5(json.dumps( self.subforms ).encode()).hexdigest(), 16)
 #        keyList = []
 #        
 #        for subKey in self.subforms:

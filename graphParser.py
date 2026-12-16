@@ -357,8 +357,11 @@ class GraphParser:
                         if afterNextToken == ".":
                             raise Exception("Not implemented yet!")
                             
-                        tokenStack[tokenStackIndex].append( "(-"+nextToken+")" )
-                        tokenIndex += 2
+                        if lastToken == "/":
+                            tokenStack[tokenStackIndex][-1] = "*(-1)/"
+                        else:
+                            tokenStack[tokenStackIndex].append("(-1)*")
+                        tokenIndex += 1
                         continue
                     
                     tokenStack[tokenStackIndex].append(")")
@@ -800,7 +803,7 @@ class GraphParser:
                         token = exprList[tokenIndex]
                         internalExpression.append(token)
                 
-            if not bracketStack:
+            if not bracketStack and token not in ("+", "-"):
                 break
             
             tokenIndex += 1

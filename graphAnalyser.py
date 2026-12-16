@@ -5,7 +5,7 @@ Created on Mon Mar 23 16:41:48 2020
 
 @author: michal
 """
-import matplotlib.pyplot as plt
+#import matplotlib.pyplot as plt
 import networkx as nx
 from copy import deepcopy
 

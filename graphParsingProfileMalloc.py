@@ -11,8 +11,8 @@ import tracemalloc
 
 tracemalloc.start()
 
-#testFile = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_pppp_AA.ey.cpp"
-testFile = "testData/d1_ee/d_ee_ppps_A4.ey.cpp"
+testFile = "testData/automateusz_cpp_backup_low_level_optimized_ey/d2_ee_pppp_AA.ey.cpp"
+#testFile = "testData/d1_ee/d_ee_ppps_A4.ey.cpp"
    
 varValues  = { "ae" : 1.1, "xA" : 1.1, "yA" : 3.3, "zA" : 1.6, "be" : 1.7,
               "xB" : -0.9, "yB" : 0.3, "zB" : 0.6, "ce" : 1.3, "xC" : 1.4, 

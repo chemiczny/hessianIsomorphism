@@ -23,3 +23,6 @@ a.out
 automateusz_lib_reference/
 P-1000000.txt
 papers/
+
+# Benchmark build output
+benchmarks/build/

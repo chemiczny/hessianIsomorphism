@@ -47,6 +47,9 @@ Driver scripts are hard-coded with no CLI. Edit the paths inside them, then run 
 - `CppParser.py` `__main__`: one file → `dupa.cpp` correctness test.
 - `mergeGraphPrototype.py`, `merge_d1_ee.py`: experimental merging of two functions' graphs into one.
 - `graphParsingProfile.py` (cProfile → `parsing.profile`), `graphParsingProfileMalloc.py` (tracemalloc).
+- `benchmarks/benchmark.py`: correctness at random points, plus run and compile time, original vs
+  optimized, under several compiler-flag scenarios. See `benchmarks/README.md` for usage, the
+  rationale for the scenarios (how niedoida compiles each kit) and recorded results.
 
 ### Verifying a change
 

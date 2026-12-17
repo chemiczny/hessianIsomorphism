@@ -89,13 +89,14 @@ for the scenarios (how niedoida compiles each kit) and recorded results. In shor
 `--form`): hessopt wins on medium/large functions; FORM expands everything and its O2–O4 greedy step
 scales ~cubically.
 `benchmarks/libint/` compares the full ERI Hessian of a primitive (pp|ps) quartet with libint 2.14.1
-(verified on all 78 components): best hessopt (6 blocks as one graph) is ~1.15× slower than libint.
+(verified on all 78 components): best hessopt (6 blocks as one graph, DFS statement order, `-O3`) is on par
+with libint (11.5 vs 11.3 µs; 13.1 µs in the default order).
 The automateusz input is McMurchie–Davidson with naive symbolic derivatives (see that README).
 
 ### Verifying a change (tests)
 
 ```bash
-.venv/bin/pytest          # ~40 s, needs g++ for test_numerical.py
+.venv/bin/pytest          # ~100 s, needs g++ for test_numerical.py
 ```
 
 - `tests/data/`: small inputs (uncompressed, independent of the archives): d2_ee, d2_ne, d1 kinetic/ne/
@@ -151,6 +152,11 @@ tokenize with `shlex` and a manual bracket stack. Unary minus is the usual sourc
 - `GraphParser.max_expanded_power` (class attribute, default 2): `std::pow(x, n)` with an integer literal
   2 ≤ n ≤ this value is parsed as the product `x*...*x`, so squares join the canonical forms
   (`(xA-xB)^2` == `(xB-xA)^2`). Set it to 0 to keep `pow` an opaque atom (`benchmark.py --max-expanded-power`).
+- `GraphParser.emit_order` (class attribute, read at write time, default `"topological"`): statement order of
+  `write_function_from_graph` (`emission_order()`). `"dfs"` emits each output right after the inputs it still
+  needs: same statements, fewer live values; 4–12% faster at `-O2`/`-O3`, 20–25% slower at `-O0`
+  (`benchmark.py --emit-order`, `benchmarks/libint/README.md`). `write_function_from_graph` mutates the graph
+  (renames, inlining), so write each variant from a fresh parse or a `copy.deepcopy` of the function.
 
 **Graph attributes** (nx.DiGraph; edges go from inputs to consumers):
 - node `kind`: `input` | `integer` | `middle` | `output`

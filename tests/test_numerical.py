@@ -24,3 +24,12 @@ def test_without_frozen_variables(name, tmp_path):
     parser = parse(name, freeze=())
     result = compile_and_compare(DATA_DIR / f"{name}.ey.cpp", parser.function, tmp_path)
     assert result["failures"] == 0, result
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_dfs_emit_order_matches_original(name, tmp_path):
+    parser = parse(name)
+    parser.function.emit_order = "dfs"
+    result = compile_and_compare(DATA_DIR / f"{name}.ey.cpp", parser.function, tmp_path)
+    assert result["compared"] > 0
+    assert result["failures"] == 0, result

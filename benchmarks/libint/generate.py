@@ -5,13 +5,16 @@ Writes into OUT/src:
   orig/     the 7 generated automateusz functions the 10 Hessian blocks need (from testData)
   derived/  the 7 hand-written permutation blocks (AD BB BC BD CC CD DD) from automateusz_gto_d2
   hessopt/  hessopt-optimized versions of orig/ (same function names)
+  hessopt_dfs/  the same, statements emitted in DFS order (GraphParser.emit_order = "dfs")
   merged/   merged_orig.cpp: the 6 independent blocks (AA AB AC BB BC CC) as ONE function;
-            merged_hessopt.cpp: that function optimized by hessopt as one graph
+            merged_hessopt.cpp: that function optimized by hessopt as one graph;
+            merged_hessopt_dfs.cpp: the same graph, statements emitted in DFS order
 
 usage: generate.py --automateusz PATH_TO_automateusz_gto_d2 [--out DIR] [--max-expanded-power N]
 """
 import argparse
 import contextlib
+import copy
 import io
 import shutil
 import subprocess
@@ -34,13 +37,23 @@ DERIVED = ["AD", "BB", "BC", "BD", "CC", "CD", "DD"]
 HEADER = "#include <cmath>\nnamespace {\n    const double Pi = M_PI;\n}\n"
 
 
+EMIT_ORDERS = ("topological", "dfs")
+
+
 def optimize(src, frozen, name=None):
+    """Parse once, return the function name and {emit_order: code}."""
     parser = CppParser(str(src), variables_to_freeze=frozen)
-    buffer = io.StringIO()
     with contextlib.redirect_stdout(io.StringIO()):
         parser.parse()
-        parser.function.write_function_from_graph(name or parser.function.name, buffer)
-    return parser.function.name, buffer.getvalue()
+    codes = {}
+    for order in EMIT_ORDERS:
+        function = copy.deepcopy(parser.function)  # writing renames and inlines nodes in place
+        function.emit_order = order
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()):
+            function.write_function_from_graph(name or function.name, buffer)
+        codes[order] = buffer.getvalue()
+    return parser.function.name, codes
 
 
 def main():
@@ -53,7 +66,7 @@ def main():
         GraphParser.max_expanded_power = args.max_expanded_power
 
     src = args.out / "src"
-    for sub in ("orig", "derived", "hessopt", "merged"):
+    for sub in ("orig", "derived", "hessopt", "hessopt_dfs", "merged"):
         (src / sub).mkdir(parents=True, exist_ok=True)
     for name in GENERATED:
         shutil.copy(INPUTS / f"d2_ee_{name}.ey.cpp", src / "orig")
@@ -64,17 +77,20 @@ def main():
     for name in GENERATED:
         path = src / "orig" / f"d2_ee_{name}.ey.cpp"
         start = time.perf_counter()
-        function_name, code = optimize(path, frozen)
+        function_name, codes = optimize(path, frozen)
         text = path.read_text()
-        (src / "hessopt" / path.name).write_text(text[:text.index("void " + function_name)] + code)
+        header = text[:text.index("void " + function_name)]
+        (src / "hessopt" / path.name).write_text(header + codes["topological"])
+        (src / "hessopt_dfs" / path.name).write_text(header + codes["dfs"])
         print(f"hessopt {path.name}: {time.perf_counter() - start:.1f} s")
 
     subprocess.run([sys.executable, str(HERE / "build_merged.py"), str(src / "orig"),
                     str(src / "merged" / "merged_orig.cpp")], check=True)
     start = time.perf_counter()
-    _, code = optimize(src / "merged" / "merged_orig.cpp", {f"{v}_ABCD" for v in benchmark.DEFAULT_FROZEN},
-                       "merged_ppps_hessian")
-    (src / "merged" / "merged_hessopt.cpp").write_text(HEADER + code)
+    _, codes = optimize(src / "merged" / "merged_orig.cpp", {f"{v}_ABCD" for v in benchmark.DEFAULT_FROZEN},
+                        "merged_ppps_hessian")
+    (src / "merged" / "merged_hessopt.cpp").write_text(HEADER + codes["topological"])
+    (src / "merged" / "merged_hessopt_dfs.cpp").write_text(HEADER + codes["dfs"])
     print(f"hessopt merged: {time.perf_counter() - start:.1f} s")
 
 

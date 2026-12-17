@@ -62,7 +62,7 @@ double* const gz )
     double C3574 = ae*C2224;
     double C3598 =  ( ae*cnst19 ) -1;
     double cnst32 = 1/ ( C2225*p ) ;
-    double cnst33 = 1/ ( C2225* ( std::pow(p , 2) )  ) ;
+    double cnst33 = 1/ ( C2225* ( p*p )  ) ;
     double C3576 =  (  (  ( ae*xA ) + ( be*xB )  ) *cnst19 ) - (  (  ( ce*xC ) + ( de*xD )  ) *cnst23 ) ;
     double C3587 =  (  (  ( ae*yA ) + ( be*yB )  ) *cnst19 ) - (  (  ( ce*yC ) + ( de*yD )  ) *cnst23 ) ;
     double C3589 =  (  (  ( ae*zA ) + ( be*zB )  ) *cnst19 ) - (  (  ( ce*zC ) + ( de*zD )  ) *cnst23 ) ;

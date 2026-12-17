@@ -37,6 +37,7 @@ python3 -m venv .venv
 #  or: .venv/bin/pip install -r requirements.txt -r requirements-dev.txt && .venv/bin/pip install -e .
 ```
 
+- Benchmark timings drift between sessions on this machine (up to ~25%): compare variants only within one run.
 - Python 3.12, networkx 3.x. `.vscode/settings.json` points VS Code at `.venv`.
 - `matplotlib` (extra `[plot]`) is only needed by the plotting helpers.
 - The library does not depend on the cwd (primes are loaded relative to the package). It does write
@@ -144,6 +145,9 @@ tokenize with `shlex` and a manual bracket stack. Unary minus is the usual sourc
   atoms so their expansions don't blow up polynomial size.
 - `strong_division_reduction` additionally gives canonical treatment to `/` (in
   `insert_new_asymmetric_operator`).
+- `GraphParser.max_expanded_power` (class attribute, default 2): `std::pow(x, n)` with an integer literal
+  2 ≤ n ≤ this value is parsed as the product `x*...*x`, so squares join the canonical forms
+  (`(xA-xB)^2` == `(xB-xA)^2`). Set it to 0 to keep `pow` an opaque atom (`benchmark.py --max-expanded-power`).
 
 **Graph attributes** (nx.DiGraph; edges go from inputs to consumers):
 - node `kind`: `input` | `integer` | `middle` | `output`

@@ -31,13 +31,14 @@ std::size_t Bi )
     double C854 = ae*xAB;
     double C852 = be*xAB;
     double cnst0 = 1/C805;
-    double cnst1 = 1/ ( std::pow(C805 , 2) ) ;
+    double cnst1 = 1/ ( C805*C805 ) ;
     double cnst2 = 1/ ( 2.*C805 ) ;
     double C798 = std::sqrt( ( Pi*cnst0 ) );
     double C863 = C798*C857;
     double C862 = C798*C856;
     double C861 = C798*cnst2;
     double cnst4 = C854*C798;
+    double cnst7 = C798*C798;
     double C817 = cnst4*cnst0;
     double C811 =  ( C798*C858 ) *cnst0;
     double C814 =  ( C798*C859 ) *cnst0;
@@ -54,7 +55,7 @@ std::size_t Bi )
     double C900 =  ( - ( 2* ( be*C798 )  )  ) *cnst2;
     double C871 = 2*C832;
     double C870 = 2*C821;
-    double cnst26 = 2*C806;
+    double cnst25 = 2*C806;
     gz[(Ai + 1) * matrix_size + Bi + 1] += cc* (  ( C798*C820 ) *C871 ) ;
     gz[(Ai + 0) * matrix_size + Bi + 0] += cc* (  ( C802*C798 ) *C871 ) ;
     double C907 = C900- (  ( 2* ( C832*C857 )  ) *cnst0 ) ;
@@ -72,8 +73,8 @@ std::size_t Bi )
     gy[(Ai + 2) * matrix_size + Bi + 2] += cc* (  ( C798*C870 ) *C831 ) ;
     double C903 =  (  ( 2* ( C806*C854 )  ) *cnst0 ) +C893;
     double C905 = C900- (  ( 2* ( C806*C852 )  ) *cnst0 ) ;
-    gx[(Ai + 1) * matrix_size + Bi + 1] += cc* (  ( cnst26*C820 ) *C798 ) ;
-    gx[(Ai + 2) * matrix_size + Bi + 2] += cc* (  ( cnst26*C798 ) *C831 ) ;
+    gx[(Ai + 1) * matrix_size + Bi + 1] += cc* (  ( cnst25*C820 ) *C798 ) ;
+    gx[(Ai + 2) * matrix_size + Bi + 2] += cc* (  ( cnst25*C798 ) *C831 ) ;
     gz[(Ai + 2) * matrix_size + Bi + 0] += cc* (  ( C817*C798 ) *C907 ) ;
     gz[(Ai + 2) * matrix_size + Bi + 1] += cc* (  ( C798*C811 ) *C907 ) ;
     gz[(Ai + 0) * matrix_size + Bi + 2] += cc* (  ( C799*C798 ) *C902 ) ;
@@ -86,8 +87,7 @@ std::size_t Bi )
     gx[(Ai + 2) * matrix_size + Bi + 0] += cc* (  ( C903*C798 ) *C804 ) ;
     gx[(Ai + 0) * matrix_size + Bi + 1] += cc* (  ( C905*C811 ) *C798 ) ;
     gx[(Ai + 0) * matrix_size + Bi + 2] += cc* (  ( C905*C798 ) *C814 ) ;
-    double gx100100 =  (  (  ( C905*C854 ) *cnst0 ) + (  ( 4.*C806 ) *cnst2 )  ) * ( std::pow(C798 , 2) ) ;
-    gz[(Ai + 2) * matrix_size + Bi + 2] += cc* (  ( C798*C798 ) * (  (  ( C907*C859 ) *cnst0 ) + (  ( 4.*C832 ) *cnst2 )  )  ) ;
-    gx[(Ai + 0) * matrix_size + Bi + 0] += cc*gx100100;
+    gz[(Ai + 2) * matrix_size + Bi + 2] += cc* ( cnst7* (  (  ( C907*C859 ) *cnst0 ) + (  ( 4.*C832 ) *cnst2 )  )  ) ;
+    gx[(Ai + 0) * matrix_size + Bi + 0] += cc* (  (  (  ( C905*C854 ) *cnst0 ) + (  ( 4.*C806 ) *cnst2 )  ) *cnst7 ) ;
     gy[(Ai + 1) * matrix_size + Bi + 1] += cc* (  ( C798* (  (  ( C906*C858 ) *cnst0 ) + (  ( 4.*C821 ) *cnst2 )  )  ) *C798 ) ;
 }

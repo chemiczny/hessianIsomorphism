@@ -68,6 +68,23 @@ Conclusions:
   the equivalent work on such small functions. The optimizer also *increases* the number of
   multiplications there while removing divisions.
 
+## Effect of parsing `std::pow(x, 2)` as `x*x` (`GraphParser.max_expanded_power`)
+
+Since this change, `std::pow(x, n)` with an integer literal 2 ≤ n ≤ `max_expanded_power` (default 2) is
+parsed as a product. It then takes part in canonical forms, so `(xA-xB)^2` and `(xB-xA)^2` become the
+same node, and the generated code needs no `pow` call. A/B on `d2_ee_pppp_AA`, same session
+(`--max-expanded-power 0` vs `2`; µs per call, 0 failures):
+
+| | `-O0 -ffast-math` | `-O2` | `-O3 -ffast-math` | `*` | `pow` | parse + optimize |
+|---|---|---|---|---|---|---|
+| `pow` as an atom | 5.98 | 4.61 | 4.39 | 10190 | 20 | 24 s |
+| `x^2` as a product | **5.06** | **4.38** | **3.71** | 9344 | 7 | 80 s |
+
+The run time improves by 5–15% at every flag set; the optimizer takes about 3× longer, because the
+squares expand into larger canonical polynomials. The result tables in the other sections were
+measured before this change. Note that absolute times drift between sessions on this machine (up to
+~25%), so compare variants only within one run.
+
 ## Comparison with `sympy.cse` (`compare_sympy.py`)
 
 `compare_sympy.py` puts hessopt next to a generic baseline. Each function body is turned into SymPy

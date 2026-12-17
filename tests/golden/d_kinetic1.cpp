@@ -24,6 +24,7 @@ std::size_t Ai ,
 std::size_t Bi ) 
 {
     double cnst0 = -1;
+    double C126 = ae*ae;
     double C124 = ae+be;
     double C129 = be*xAB;
     double C123 = ae*xAB;
@@ -31,16 +32,18 @@ std::size_t Bi )
     double C187 = ae*yAB;
     double C130 = be*zAB;
     double C216 = ae*zAB;
-    double C126 = std::pow(ae , 2);
     double cnst2 = 1/2.0;
     double cnst3 = 1/C124;
     double cnst4 =  ( 6.*ae ) *2;
-    double cnst5 = 1/ ( std::pow(C124 , 2) ) ;
+    double C141 = C129*cnst3;
+    double C136 = C127*cnst3;
+    double C140 = C130*cnst3;
+    double cnst5 = 1/ ( C124*C124 ) ;
     double C148 = 1/ ( 2.*C124 ) ;
     double C149 = std::sqrt( ( Pi*cnst3 ) );
     double C218 = C149*be;
     double C217 = C149*ae;
-    double cnst6 = std::pow(C149 , 2);
+    double cnst6 = C149*C149;
     double C160 = C217*xAB;
     double C192 = C217*yAB;
     double C221 = C217*zAB;
@@ -54,9 +57,9 @@ std::size_t Bi )
     double C122 = ae* ( - (  ( C218*xAB ) *cnst3 )  ) ;
     double C131 = ae* ( - (  ( C218*yAB ) *cnst3 )  ) ;
     double C132 = ae* ( - (  ( C218*zAB ) *cnst3 )  ) ;
-    double C178 =  ( ae- ( 2* ( C126* (  ( std::pow( ( C129*cnst3 )  , 2) ) +C148 )  )  )  ) *C149;
-    double C176 =  ( ae- ( 2* ( C126* (  ( std::pow( ( C127*cnst3 )  , 2) ) +C148 )  )  )  ) *C149;
-    double C177 =  ( ae- ( 2* ( C126* (  ( std::pow( ( C130*cnst3 )  , 2) ) +C148 )  )  )  ) *C149;
+    double C178 =  ( ae- ( 2* ( C126* (  ( C141*C141 ) +C148 )  )  )  ) *C149;
+    double C176 =  ( ae- ( 2* ( C126* (  ( C136*C136 ) +C148 )  )  )  ) *C149;
+    double C177 =  ( ae- ( 2* ( C126* (  ( C140*C140 ) +C148 )  )  )  ) *C149;
     double C260 = 2*C122;
     double C143 = 2*C131;
     double C144 = 2*C132;

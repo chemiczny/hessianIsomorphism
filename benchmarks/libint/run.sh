@@ -25,13 +25,13 @@ g++ -O2 -std=c++17 "$HERE/boys_cost.cpp" $INC $LNK -o boys_cost
 
 declare -A FLAGS=([O0fm]="-O0 -ffast-math" [O2]="-O2" [O3fm]="-O3 -ffast-math")
 for k in O0fm O2 O3fm; do
-    for v in orig hessopt; do
+    for v in orig hessopt hessopt_dfs; do
         d=obj_${v}_$k; mkdir -p $d
         ls src/$v/*.cpp src/derived/*.cpp | xargs -P "$(nproc)" -I{} \
             sh -c "g++ ${FLAGS[$k]} -c {} -I$AUTO/include -o $d/\$(basename {} .cpp).o"
         g++ bench.o $d/*.o $LNK -o $d/bench
     done
-    for v in merged_orig merged_hessopt; do
+    for v in merged_orig merged_hessopt merged_hessopt_dfs; do
         d=obj_${v}_$k; mkdir -p $d
         g++ ${FLAGS[$k]} -c src/merged/$v.cpp -o $d/merged.o
         # derived blocks are not used by the merged variant, but bench_merged links the per-block
@@ -48,7 +48,9 @@ for k in O0fm O2 O3fm; do
     echo "[$k] automateusz, 10 blocks         : $(row obj_orig_$k/bench ten)"
     echo "[$k] automateusz, 6 blocks + invar. : $(row obj_orig_$k/bench six)"
     echo "[$k] hessopt, 6 blocks + invar.     : $(row obj_hessopt_$k/bench six)"
+    echo "[$k] hessopt DFS, 6 blocks + invar. : $(row obj_hessopt_dfs_$k/bench six)"
     echo "[$k] automateusz merged (6 blocks)  : $(row obj_merged_orig_$k/bench merged)"
     echo "[$k] hessopt merged (one graph)     : $(row obj_merged_hessopt_$k/bench merged)"
+    echo "[$k] hessopt DFS merged (one graph) : $(row obj_merged_hessopt_dfs_$k/bench merged)"
 done
 echo "libint (again)                      : $(row obj_orig_O2/bench libint)"

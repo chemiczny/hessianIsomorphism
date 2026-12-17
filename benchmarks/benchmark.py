@@ -251,6 +251,7 @@ def benchmark_file(path, args):
     from hessopt.graph_parser import GraphParser
     if args.max_expanded_power is not None:
         GraphParser.max_expanded_power = args.max_expanded_power
+    GraphParser.emit_order = args.emit_order
 
     workdir = Path(args.workdir) / path.name.replace(".ey.cpp", "")
     workdir.mkdir(parents=True, exist_ok=True)
@@ -333,6 +334,8 @@ def main():
     parser.add_argument("--json", type=Path, help="also write raw results to this JSON file")
     parser.add_argument("--max-expanded-power", type=int,
                         help="override GraphParser.max_expanded_power (0 = keep std::pow as an atom)")
+    parser.add_argument("--emit-order", choices=["topological", "dfs"], default="topological",
+                        help="statement order of the optimized function (GraphParser.emit_order)")
     args = parser.parse_args()
 
     args.scenarios = args.scenarios or DEFAULT_SCENARIOS

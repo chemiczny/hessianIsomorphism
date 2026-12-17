@@ -8,7 +8,7 @@ electron-repulsion integrals for one **primitive (pp|ps) quartet** is computed t
    [automateusz_gto_d2](https://github.com/chemiczny/automateusz_gto_d2), and the Boys function
    values `F_0..F_5`;
 2. **hessopt**: the same, with the generated functions optimized by hessopt, either one function per
-   block or all six independent blocks merged into **one graph**;
+   block or all six independent blocks merged into **one graph**, each in the default or DFS statement order;
 3. **libint 2** `Engine(Operator::coulomb, deriv_order = 2)`.
 
 ## Running
@@ -28,7 +28,7 @@ Files:
 
 | File | Purpose |
 |---|---|
-| `generate.py` | Copies the 7 generated functions and 7 permutation blocks; writes the hessopt versions, the merged function and its hessopt version. |
+| `generate.py` | Copies the 7 generated functions and 7 permutation blocks; writes the hessopt versions (default and DFS statement order), the merged function and its hessopt versions. |
 | `build_merged.py` | Merges the 6 independent blocks into one C++ function (see below). |
 | `common.hpp` | Quartet, Boys values via libint's `FmEval_Chebyshev7`, the 10-block and 6-block + invariance Hessians, libint setup. |
 | `check.cpp` | Establishes the conventions against libint (see Verification). |
@@ -81,23 +81,53 @@ Primitive `(pp|ps)` quartet, full Hessian (78 components × 27 elements), µs pe
 4 runs (one full `run.sh` + 3 repeats of the same binaries) on an i7-7700HQ. Single runs on this machine
 occasionally spike by 2–3×, which is why medians are used. Every variant passed the verification
 (2 488 320 values vs libint) before timing. hessopt here includes `std::pow(x, 2)` → `x*x` (#8).
+"DFS" = the same hessopt graph, statements emitted in DFS order (`GraphParser.emit_order`, see below).
 
 | Variant | `-O0 -ffast-math` (niedoida d2) | `-O2` | `-O3 -ffast-math` |
 |---|---|---|---|
-| automateusz, 10 blocks (as in niedoida) | 96 | 50.2 | 26.8 |
-| automateusz, 6 blocks + invariance | 51.2 | 31.2 | 16.9 |
-| automateusz, 6 blocks merged into one function | 52.1 | 36.6 | 17.2 |
-| hessopt, 6 blocks + invariance | 16.1 | 14.5 | 13.3 |
-| **hessopt, 6 blocks as one graph** | **15.2** | **14.1** | **13.1** |
-| **libint 2.14.1** (prebuilt) | | **11.4** | |
+| automateusz, 10 blocks (as in niedoida) | 96.2 | 51.8 | 27.6 |
+| automateusz, 6 blocks + invariance | 53.9 | 31.3 | 16.4 |
+| automateusz, 6 blocks merged into one function | 54.5 | 32.7 | 17.2 |
+| hessopt, 6 blocks + invariance | 16.6 | 14.3 | 12.8 |
+| hessopt DFS, 6 blocks + invariance | 20.8 | 13.3 | 12.3 |
+| hessopt, 6 blocks as one graph | **15.8** | 13.5 | 13.1 |
+| **hessopt DFS, 6 blocks as one graph** | 18.9 | **12.0** | **11.5** |
+| **libint 2.14.1** (prebuilt) | | **11.3** | |
 
-- **Best hessopt vs libint: 13.1 vs 11.4 µs, i.e. libint is ~1.15× faster** in this case.
+- **Best hessopt vs libint: 11.5 vs 11.3 µs, i.e. on par** in this case (DFS order, one graph,
+  `-O3 -ffast-math`). Before DFS order the best was 13.1 µs (~1.15× slower than libint).
 - **Against niedoida's current setup** (10 blocks, `O0` pragma, 96 µs), hessopt as one graph at the same
-  flags is 6.3× faster, and libint is 8.4× faster.
+  flags is 6.1× faster, and libint is 8.5× faster.
 - **What one graph gives:** the six blocks share the Gaussian prefactors (`exp` calls 36 → 6, the
   minimum; 9 before #8). Multiplications drop from 29.1k to 23.5k. The run-time gain is clear at `-O0`
-  and small at `-O2`/`-O3`. Compiling the merged hessopt function takes ~2 min at `-O2` versus 2 s at `-O0`.
+  and, with DFS order, at `-O2`/`-O3`. Compiling the merged hessopt function takes ~2 min at `-O2` versus 2 s at `-O0`.
 - **Boys function:** 0.05 µs per quartet; irrelevant for the comparison.
+
+### Statement order (DFS)
+
+Both orders contain exactly the same statements (same expressions, same operation count); only the line
+order differs. The default `networkx` topological order puts almost everything first: in the merged function the
+first output update comes at statement ~7900 of ~10 650, so most values stay live until the end. With
+`emit_order = "dfs"` every output is preceded by just the inputs it still needs, so values are used soon after
+they are computed. Values live at the same time in the merged function (8 bytes each):
+
+| Order | max live | mean live |
+|---|---|---|
+| topological (default) | 3398 (27 KB) | 2052 |
+| DFS | 1987 (16 KB) | 1291 |
+
+About 640 values (shared prefactors, used up to 1215 times) live for more than 5000 statements, so this is
+close to what reordering alone can do.
+
+- **`-O2`/`-O3`: 4–12% faster** (most for the merged function). GCC does not reorder a straight-line block this large by itself, so the input
+  order decides how much it spills.
+- **`-O0`: 20–25% slower**, although the stack footprint is smaller. Our guess (not measured: `perf` is not
+  available here): at `-O0` every value goes through the stack, so a dependency costs a store→load round
+  trip. DFS places dependent statements next to each other, which leaves the CPU less independent work to overlap,
+  while the default order is closer to "level by level".
+- **Reusing dead variables** (one `double r[N]` array, slots recycled; hessopt did this in 2019, see
+  `rebuild_variable_names`) gave nothing at `-O2`/`-O3` (the compiler allocates registers and stack itself) and
+  was slower at `-O0`. It is not implemented.
 
 Why this is the most favourable case for automateusz/hessopt (not measured yet, see `TODO`):
 

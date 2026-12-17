@@ -35,6 +35,14 @@ class GraphParser:
     # x*...*x, so it takes part in canonical forms: (xA-xB)^2 and (xB-xA)^2 become the same node.
     # 0 or 1 disables this (std::pow stays an opaque atom). Class attribute: parsing happens in __init__.
     max_expanded_power = 2
+    # Order in which write_function_from_graph emits the statements. Both are topological orders of the same
+    # graph, so the generated code computes exactly the same values; only the line order differs.
+    #   "topological": networkx topological_sort (the historic default; most outputs end up at the very end)
+    #   "dfs": outputs in topological order, each preceded by its not yet emitted inputs, depth first.
+    #          Values are consumed soon after they are computed, so fewer of them are live at once. In the libint
+    #          (pp|ps) benchmark this is 4-12% faster at -O2/-O3 and 20-25% slower at -O0 (benchmarks/libint).
+    # Read at write time, so it can also be set on an instance after parsing.
+    emit_order = "topological"
 
     def __init__(self, source=None, last_line=None, variables_to_freeze=[]):
         self.name = None
@@ -868,6 +876,39 @@ class GraphParser:
         else:
             self.graph.add_edge(node_from, node_to, fold=1)
 
+    def emission_order(self):
+        """All graph nodes in the order write_function_from_graph emits them (see emit_order)."""
+        nodes = list(nx.topological_sort(self.graph))
+        if self.emit_order == "topological":
+            return nodes
+        if self.emit_order != "dfs":
+            raise ValueError("Unknown emit_order: " + str(self.emit_order))
+
+        position = {node: index for index, node in enumerate(nodes)}
+
+        def sorted_inputs(node):
+            return iter(sorted(self.graph.predecessors(node), key=position.__getitem__))
+
+        emitted = set()
+        order = []
+        roots = [node for node in nodes if self.graph.nodes[node].get("kind") == "output"] + nodes
+        for root in roots:
+            if root in emitted:
+                continue
+            emitted.add(root)
+            stack = [(root, sorted_inputs(root))]
+            while stack:  # iterative post-order DFS: graphs have up to ~300k nodes
+                node, inputs = stack[-1]
+                for input_node in inputs:
+                    if input_node not in emitted:
+                        emitted.add(input_node)
+                        stack.append((input_node, sorted_inputs(input_node)))
+                        break
+                else:
+                    stack.pop()
+                    order.append(node)
+        return order
+
     def write_function_from_graph(self, function_name, file):
         cycles = list(nx.simple_cycles(self.graph))
 
@@ -877,7 +918,7 @@ class GraphParser:
 #            for node in cycle:
 #                print()
 
-        nodes = list(nx.topological_sort(self.graph))
+        nodes = self.emission_order()
 
         self.rebuild_variable_names(nodes)
 

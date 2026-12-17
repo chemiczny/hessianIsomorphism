@@ -11,8 +11,8 @@ from collections import defaultdict
 
 import hashlib
 
-from .canonical import CanonicalSubformFactory, CanonicalForm
-from .canonical import add_forms, multiply_forms, subtract_forms, reverse_form_sign
+from .canonical import CanonicalSubformFactory
+from .canonical import FORM_ALGEBRAS
 
 from .variable import Variable
 from .parsing_utilities import isfloat, isint
@@ -43,6 +43,12 @@ class GraphParser:
     #          (pp|ps) benchmark this is 4-12% faster at -O2/-O3 and 20-25% slower at -O0 (benchmarks/libint).
     # Read at write time, so it can also be set on an instance after parsing.
     emit_order = "topological"
+    # How canonical keys are computed (hessopt/canonical.py, "Form algebras"):
+    #   "fingerprint": value of the polynomial at a pseudo-random point mod 2^127-1; O(1) per node, no expansions kept
+    #   "expanded": md5 of the full expanded polynomial (needed by the experimental passes that read form.subforms)
+    # Both merge the same nodes (barring a ~1e-37 collision), so the generated code is the same. Class attribute:
+    # parsing happens in __init__, and all forms of one graph must come from the same algebra.
+    canonical_keys = "fingerprint"
 
     def __init__(self, source=None, last_line=None, variables_to_freeze=[]):
         self.name = None
@@ -416,19 +422,24 @@ class GraphParser:
 #        print(fixed_expr_list)
         return self.parse_expression(fixed_expr_list)
 
+    @property
+    def forms(self):
+        return FORM_ALGEBRAS[self.canonical_keys]
+
     def generate_canonical_form(self, operator, inputs):
+        forms = self.forms
         new_canonical_form = self.graph.nodes[inputs[0]]["form"]
         if operator == "+":
             for inp in inputs[1:]:
-                new_canonical_form = add_forms(new_canonical_form, self.graph.nodes[inp]["form"])
+                new_canonical_form = forms.add(new_canonical_form, self.graph.nodes[inp]["form"])
         elif operator == "*":
             for inp in inputs[1:]:
-                new_canonical_form = multiply_forms(new_canonical_form, self.graph.nodes[inp]["form"])
+                new_canonical_form = forms.multiply(new_canonical_form, self.graph.nodes[inp]["form"])
         elif operator == "-":
             if len(inputs) == 1:
-                new_canonical_form = reverse_form_sign(new_canonical_form)
+                new_canonical_form = forms.negate(new_canonical_form)
             elif len(inputs) == 2:
-                new_canonical_form = subtract_forms(new_canonical_form, self.graph.nodes[inputs[1]]["form"])
+                new_canonical_form = forms.subtract(new_canonical_form, self.graph.nodes[inputs[1]]["form"])
             else:
                 raise Exception("Substract operator with wrong number of arguments")
         else:
@@ -438,8 +449,7 @@ class GraphParser:
 
     def create_prime_form(self, node):
         new_subform_key = self.subform_factory.create_subform(node)
-        new_form = CanonicalForm()
-        new_form.subforms[new_subform_key] = 1
+        new_form = self.forms.atom(new_subform_key)
 
         self.graph.nodes[node]["form"] = new_form
         new_key = new_form.generate_key()
@@ -447,8 +457,7 @@ class GraphParser:
         self.key_to_unique_operator_nodes[new_key] = node
 
     def create_integer_form(self, node, value):
-        new_form = CanonicalForm()
-        new_form.subforms[1] = value
+        new_form = self.forms.integer(value)
 
         self.graph.nodes[node]["form"] = new_form
         new_key = new_form.generate_key()
@@ -456,10 +465,7 @@ class GraphParser:
         self.key_to_unique_operator_nodes[new_key] = node
 
     def create_integer_canonical(self, value):
-        new_form = CanonicalForm()
-        new_form.subforms[1] = value
-
-        return new_form
+        return self.forms.integer(value)
 
     def node_from_canonical(self, canonical_form):
         key = canonical_form.generate_key()
@@ -944,7 +950,7 @@ class GraphParser:
 
             elif self.graph.nodes[node]["kind"] == "integer":
                 print("liczba calkowita", node, self.graph.nodes[node])
-                self.graph.nodes[node]["variable"] = str(self.graph.nodes[node]["form"].subforms[1])
+                self.graph.nodes[node]["variable"] = str(self.forms.integer_value(self.graph.nodes[node]["form"]))
                 continue
 
             else:

@@ -252,6 +252,7 @@ def benchmark_file(path, args):
     if args.max_expanded_power is not None:
         GraphParser.max_expanded_power = args.max_expanded_power
     GraphParser.emit_order = args.emit_order
+    GraphParser.canonical_keys = args.canonical_keys
 
     workdir = Path(args.workdir) / path.name.replace(".ey.cpp", "")
     workdir.mkdir(parents=True, exist_ok=True)
@@ -336,6 +337,8 @@ def main():
                         help="override GraphParser.max_expanded_power (0 = keep std::pow as an atom)")
     parser.add_argument("--emit-order", choices=["topological", "dfs"], default="topological",
                         help="statement order of the optimized function (GraphParser.emit_order)")
+    parser.add_argument("--canonical-keys", choices=["fingerprint", "expanded"], default="fingerprint",
+                        help="how canonical keys are computed (GraphParser.canonical_keys); same output")
     args = parser.parse_args()
 
     args.scenarios = args.scenarios or DEFAULT_SCENARIOS

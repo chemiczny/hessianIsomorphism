@@ -5,17 +5,30 @@ import io
 
 import pytest
 
+from hessopt.canonical import FINGERPRINT_MODULUS, atom_fingerprint
 from hessopt.graph_parser import GraphParser
 from hessopt.variable import Variable
 
 
-@pytest.fixture
-def parser():
+def make_parser(monkeypatch, canonical_keys):
+    # class attribute: GraphParser.__init__ already creates forms ("Pi", "1")
+    monkeypatch.setattr(GraphParser, "canonical_keys", canonical_keys)
     graph_parser = GraphParser()
     for name in "abcde":
         graph_parser.inputs[name] = Variable(name, "const double")
     graph_parser.inputs["bs"] = Variable("bs", "const double* const")
     return graph_parser
+
+
+@pytest.fixture(params=["fingerprint", "expanded"])
+def parser(request, monkeypatch):
+    return make_parser(monkeypatch, request.param)
+
+
+@pytest.fixture
+def expanded_parser(monkeypatch):
+    """For tests that inspect the expanded polynomial (form.subforms)."""
+    return make_parser(monkeypatch, "expanded")
 
 
 def insert(parser, expression):
@@ -49,10 +62,18 @@ def test_different_polynomials_get_different_nodes(parser, left, right):
     assert key(parser, left) != key(parser, right)
 
 
-def test_polynomial_form(parser):
+def test_polynomial_form(expanded_parser):
+    parser = expanded_parser
     node = insert(parser, "( a + b ) * ( a + b )")
     a, b = parser.subform_factory.node_to_subform_id["a"], parser.subform_factory.node_to_subform_id["b"]
     assert parser.graph.nodes[node]["form"].subforms == {a * a: 1, a * b: 2, b * b: 1}
+
+
+def test_polynomial_fingerprint(monkeypatch):
+    parser = make_parser(monkeypatch, "fingerprint")
+    node = insert(parser, "( a + b ) * ( a + b )")
+    a, b = (atom_fingerprint(parser.subform_factory.node_to_subform_id[x]) for x in "ab")
+    assert parser.graph.nodes[node]["canonical_key"] == (a * a + 2 * a * b + b * b) % FINGERPRINT_MODULUS
 
 
 @pytest.mark.parametrize("expression", [
@@ -64,8 +85,12 @@ def test_polynomial_form(parser):
 ])
 def test_non_polynomial_results_are_new_atoms(parser, expression):
     # pow/exp/sqrt/division results are opaque: a single monomial with coefficient 1
-    form = parser.graph.nodes[insert(parser, expression)]["form"].subforms
-    assert list(form.values()) == [1]
+    node = insert(parser, expression)
+    atom = parser.subform_factory.node_to_subform_id[node]
+    if parser.canonical_keys == "expanded":
+        assert parser.graph.nodes[node]["form"].subforms == {atom: 1}
+    else:
+        assert parser.graph.nodes[node]["canonical_key"] == atom_fingerprint(atom)
 
 
 def test_identical_non_polynomial_expressions_are_shared(parser):
@@ -74,7 +99,13 @@ def test_identical_non_polynomial_expressions_are_shared(parser):
 
 def test_unary_minus_at_start(parser):
     node = insert(parser, " - a / b")
-    assert list(parser.graph.nodes[node]["form"].subforms.values()) == [-1]
+    quotient = insert(parser, "a / b")
+    assert node != quotient
+    if parser.canonical_keys == "expanded":
+        assert list(parser.graph.nodes[node]["form"].subforms.values()) == [-1]
+    else:
+        negated = -parser.graph.nodes[quotient]["canonical_key"] % FINGERPRINT_MODULUS
+        assert parser.graph.nodes[node]["canonical_key"] == negated
 
 
 @pytest.mark.xfail(reason="known parser limitation: unary minus before a variable after * or /; "

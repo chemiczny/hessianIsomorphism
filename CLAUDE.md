@@ -64,7 +64,8 @@ CppParser(cpp_file, variables_to_freeze)                       # hessopt/cpp_par
   .parse()   -> skips lines until the first containing "void", then
                 GraphOptimizer(file, line, variables_to_freeze)  # reads args + body into self.graph
                 "standard procedure": rebuild_graph(); find_dead_ends();
-                if < 300000 nodes: strong_division_reduction = True; rebuild_graph(); find_dead_ends()
+                strong_division_reduction = True; rebuild_graph(); find_dead_ends()
+                (skipped above CppParser.division_reduction_node_limit nodes; default None = always)
   .rewrite_cpp_file(out)   # copies header up to "void", then write_function_from_graph()
   .write_test(out, var_values, test_case="prediction"|"performance")
   .save_graph_function() / load_graph_function()   # pickle the whole GraphOptimizer

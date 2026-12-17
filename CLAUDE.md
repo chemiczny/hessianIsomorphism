@@ -96,13 +96,13 @@ The automateusz input is McMurchie–Davidson with naive symbolic derivatives (s
 ### Verifying a change (tests)
 
 ```bash
-.venv/bin/pytest          # ~100 s, needs g++ for test_numerical.py
+.venv/bin/pytest          # ~70 s, needs g++ for test_numerical.py
 ```
 
 - `tests/data/`: small inputs (uncompressed, independent of the archives): d2_ee, d2_ne, d1 kinetic/ne/
   overlap/ee, and `synthetic_expressions.ey.cpp` with hand-written tricky expressions.
 - `test_golden.py`: the regenerated C++ for every input, and for a two-function merge, must be
-  **byte-identical** to `tests/golden/`. This is the guard for refactoring. Output is deterministic
+  **byte-identical** to `tests/golden/`, with both `canonical_keys` algebras. This is the guard for refactoring. Output is deterministic
   (checked under several `PYTHONHASHSEED`s). If a change is *meant* to alter the generated code, first
   make sure `test_numerical.py` passes, then run `pytest tests/test_golden.py --update-golden` and
   review the golden diff.
@@ -142,6 +142,15 @@ tokenize with `shlex` and a manual bracket stack. Unary minus is the usual sourc
   `form_manipulation.py` use to factor polynomials.
 - `generate_key()` = md5 of `str(sorted(subforms.items()))` as an int. md5 was chosen on purpose over
   Python `hash()` because of collisions/non-determinism (commit 4894ade).
+- **Fingerprint keys (default).** `GraphParser.canonical_keys` (class attribute, set before parsing) selects the
+  form algebra (`canonical.py`, "Form algebras"). `"fingerprint"` stores in `form` only the value of the
+  polynomial at a fixed pseudo-random point mod 2^127−1 (`FingerprintForm`; atom value = `atom_fingerprint(prime)`,
+  blake2b of the prime): sum/difference/product of keys mod P, O(1) per node, no expansions kept. Equal
+  polynomials → equal keys; a collision needs degree/P ≈ 1e-37 bad luck (Schwartz–Zippel). `"expanded"` is the
+  old exact `CanonicalForm` + md5. Both merge the same nodes, so the output is identical (the golden tests run in
+  both). The expanded forms were ~93% of the parse time (str/sort/md5 of forms with up to ~10^4 terms) and most
+  of the memory. The experimental passes that read `form.subforms` (node_optimizer, form_manipulation,
+  potential_forms, greedy schemes, `dump_node_form_data`) need `"expanded"`.
 - `key_to_unique_operator_nodes[key] → node` gives CSE: inserting an op whose form already exists
   returns the existing node. Ops without a canonical form are deduplicated through
   `not_canonical_key_to_node` (md5 of input keys + operator name).

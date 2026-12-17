@@ -73,3 +73,44 @@ def test_subform_factory_hands_out_consecutive_primes():
     assert keys == [2, 3, 5, 7, 11, 13]
     assert factory.subform_id_to_node[5] == "n2"
     assert factory.node_to_subform_id["n4"] == 11
+
+
+# --- fingerprint algebra ---------------------------------------------------------------------------------------------
+
+from hessopt.canonical import (FINGERPRINT_MODULUS, ExpandedAlgebra, FingerprintAlgebra,  # noqa: E402
+                               atom_fingerprint)
+
+
+def test_atom_fingerprint_is_deterministic():
+    # Pinned like the md5 key above: output must not depend on the run, the machine or PYTHONHASHSEED.
+    assert atom_fingerprint(2) == 77944297861281675705646322890382532718
+    assert atom_fingerprint(3) == 70633480803821546766962532248722481790
+
+
+def test_atom_fingerprints_are_distinct_and_not_small():
+    values = [atom_fingerprint(p) for p in CanonicalSubformFactory().primes[:10000]]
+    assert len(set(values)) == len(values)
+    assert min(values) > 1 << 64 and max(values) < FINGERPRINT_MODULUS
+
+
+@pytest.mark.parametrize("algebra", [ExpandedAlgebra, FingerprintAlgebra])
+def test_algebras_agree_on_polynomial_identities(algebra):
+    a, b, c, two = algebra.atom(A), algebra.atom(B), algebra.atom(C), algebra.integer(2)
+    add, sub, mul = algebra.add, algebra.subtract, algebra.multiply
+    key = lambda f: f.generate_key()  # noqa: E731
+    square = mul(add(a, b), add(a, b))
+    assert key(square) == key(add(add(mul(a, a), mul(two, mul(a, b))), mul(b, b)))
+    assert key(sub(add(a, b), b)) == key(a)
+    assert key(algebra.negate(sub(a, b))) == key(sub(b, a))
+    assert key(mul(add(a, b), c)) == key(add(mul(c, a), mul(b, c)))
+    assert key(square) != key(add(mul(a, a), mul(b, b)))
+    assert key(sub(a, b)) != key(sub(b, a))
+    assert algebra.integer_value(algebra.integer(-7)) == -7
+
+
+def test_fingerprint_is_the_polynomial_value_mod_p():
+    a, b = FingerprintAlgebra.atom(A), FingerprintAlgebra.atom(B)
+    x, y = atom_fingerprint(A), atom_fingerprint(B)
+    algebra = FingerprintAlgebra
+    form = algebra.subtract(algebra.multiply(a, a), algebra.multiply(b, algebra.integer(3)))
+    assert form.generate_key() == (x * x - 3 * y) % FINGERPRINT_MODULUS

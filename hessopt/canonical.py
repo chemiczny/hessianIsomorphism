@@ -156,3 +156,98 @@ class CanonicalForm:
 #            keyList.append( new_key )
 #
 #        return int(hashlib.md5(("+".join(sorted( keyList ))).encode()).hexdigest(), 16)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Form algebras: how GraphParser builds the canonical form (and key) of a node from the forms of its inputs.
+#
+# ExpandedAlgebra keeps the full expanded polynomial ({monomial: coeff}) and hashes it (md5): exact, but the forms grow
+# to ~10^4 terms on larger inputs, and computing the key of every node from scratch dominates the parse time and memory.
+#
+# FingerprintAlgebra keeps only a fingerprint: the value of the polynomial at a fixed pseudo-random point modulo the
+# Mersenne prime P = 2^127 - 1. Every atom gets a deterministic value in [2, P); the key of a sum / difference /
+# product is the sum / difference / product of the input keys mod P, so it costs O(1) per node. Equal polynomials
+# always get equal keys. Two different polynomials of degree <= d collide with probability <= d / P (Schwartz-Zippel
+# lemma), about 1e-37 per pair for d ~ 20; md5 of the expansion is a probabilistic 128-bit key as well.
+# Without collisions both algebras merge exactly the same nodes, so the generated code is identical.
+# The experimental passes (node_optimizer, form_manipulation, potential_forms, greedy schemes) need ExpandedAlgebra.
+# ---------------------------------------------------------------------------------------------------------------------
+
+FINGERPRINT_MODULUS = (1 << 127) - 1
+
+
+def atom_fingerprint(atom_id):
+    """Deterministic pseudo-random value in [2, P) for the atom with this id (its prime from the factory)."""
+    digest = hashlib.blake2b(str(atom_id).encode(), digest_size=16, person=b"hessopt-atom").digest()
+    return 2 + int.from_bytes(digest, "little") % (FINGERPRINT_MODULUS - 2)
+
+
+class FingerprintForm:
+    __slots__ = ("key", "integer_value")
+
+    def __init__(self, key, integer_value=None):
+        self.key = key
+        self.integer_value = integer_value  # only for integer constants (written into the generated code)
+
+    def generate_key(self):
+        return self.key
+
+
+class ExpandedAlgebra:
+    name = "expanded"
+
+    @staticmethod
+    def atom(atom_id):
+        form = CanonicalForm()
+        form.subforms[atom_id] = 1
+        return form
+
+    @staticmethod
+    def integer(value):
+        form = CanonicalForm()
+        form.subforms[1] = value
+        return form
+
+    @staticmethod
+    def integer_value(form):
+        return form.subforms[1]
+
+    add = staticmethod(add_forms)
+    subtract = staticmethod(subtract_forms)
+    multiply = staticmethod(multiply_forms)
+    negate = staticmethod(reverse_form_sign)
+
+
+class FingerprintAlgebra:
+    name = "fingerprint"
+
+    @staticmethod
+    def atom(atom_id):
+        return FingerprintForm(atom_fingerprint(atom_id))
+
+    @staticmethod
+    def integer(value):
+        return FingerprintForm(value % FINGERPRINT_MODULUS, value)
+
+    @staticmethod
+    def integer_value(form):
+        return form.integer_value
+
+    @staticmethod
+    def add(form1, form2):
+        return FingerprintForm((form1.key + form2.key) % FINGERPRINT_MODULUS)
+
+    @staticmethod
+    def subtract(form1, form2):
+        return FingerprintForm((form1.key - form2.key) % FINGERPRINT_MODULUS)
+
+    @staticmethod
+    def multiply(form1, form2):
+        return FingerprintForm(form1.key * form2.key % FINGERPRINT_MODULUS)
+
+    @staticmethod
+    def negate(form):
+        return FingerprintForm(-form.key % FINGERPRINT_MODULUS)
+
+
+FORM_ALGEBRAS = {algebra.name: algebra for algebra in (ExpandedAlgebra, FingerprintAlgebra)}

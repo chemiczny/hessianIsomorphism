@@ -16,13 +16,25 @@ import pytest
 
 from helpers import CASES, DATA_DIR, GOLDEN_DIR, generate_function, parse, regenerate
 from hessopt.cpp_parser import CppParser
+from hessopt.graph_parser import GraphParser
+
+# Both ways of computing canonical keys must merge exactly the same nodes, so both must reproduce the golden
+# files byte for byte. The references are written from the default algebra only.
+ALGEBRAS = ["fingerprint", "expanded"]
 
 
-def check_golden(actual, golden_name, update):
+@pytest.fixture(params=ALGEBRAS)
+def canonical_keys(request, monkeypatch):
+    monkeypatch.setattr(GraphParser, "canonical_keys", request.param)
+    return request.param
+
+
+def check_golden(actual, golden_name, update, canonical_keys):
     golden = GOLDEN_DIR / golden_name
     if update:
-        golden.parent.mkdir(parents=True, exist_ok=True)
-        golden.write_text(actual)
+        if canonical_keys == "fingerprint":  # the default algebra writes the references
+            golden.parent.mkdir(parents=True, exist_ok=True)
+            golden.write_text(actual)
         return
     assert golden.exists(), f"missing {golden}; run pytest with --update-golden"
     # Compare as text but fail with a short message: the files are large.
@@ -37,12 +49,12 @@ def check_golden(actual, golden_name, update):
 
 
 @pytest.mark.parametrize("name", CASES)
-def test_regenerated_cpp_matches_golden(name, tmp_path, update_golden):
+def test_regenerated_cpp_matches_golden(name, tmp_path, update_golden, canonical_keys):
     actual = regenerate(parse(name), tmp_path / f"{name}.cpp")
-    check_golden(actual, f"{name}.cpp", update_golden)
+    check_golden(actual, f"{name}.cpp", update_golden, canonical_keys)
 
 
-def test_merged_graph_matches_golden(update_golden):
+def test_merged_graph_matches_golden(update_golden, canonical_keys):
     """Mirror of scripts/merge_graph_prototype.py: merge psss_AC into ppss_AC's graph and re-canonicalize."""
 
     def load(name, label):
@@ -63,4 +75,5 @@ def test_merged_graph_matches_golden(update_golden):
                 break
             nodes = len(first.function.graph.nodes)
 
-    check_golden(generate_function(first.function, "merged"), "merge_psss_AC_ppss_AC.cpp", update_golden)
+    check_golden(generate_function(first.function, "merged"), "merge_psss_AC_ppss_AC.cpp", update_golden,
+                 canonical_keys)

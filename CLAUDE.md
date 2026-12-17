@@ -88,6 +88,9 @@ for the scenarios (how niedoida compiles each kit) and recorded results. In shor
 1.3–1.5× faster than the `sympy.cse` output (small files: sympy wins at -O0, tie otherwise); `benchmarks/compare_form.py` compares against FORM `#optimize` (binary passed with
 `--form`): hessopt wins on medium/large functions; FORM expands everything and its O2–O4 greedy step
 scales ~cubically.
+`benchmarks/libint/` compares the full ERI Hessian of a primitive (pp|ps) quartet with libint 2.14.1
+(verified on all 78 components): best hessopt (6 blocks as one graph) is ~1.15× slower than libint.
+The automateusz input is McMurchie–Davidson with naive symbolic derivatives (see that README).
 
 ### Verifying a change (tests)
 

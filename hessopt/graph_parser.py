@@ -31,6 +31,11 @@ notCanonicalNode2key - istotne dla wierzcholkow, dla ktorych generowane sa wierz
 
 
 class GraphParser:
+    # std::pow(x, n) with an integer literal 2 <= n <= max_expanded_power is parsed as the product
+    # x*...*x, so it takes part in canonical forms: (xA-xB)^2 and (xB-xA)^2 become the same node.
+    # 0 or 1 disables this (std::pow stays an opaque atom). Class attribute: parsing happens in __init__.
+    max_expanded_power = 2
+
     def __init__(self, source=None, last_line=None, variables_to_freeze=[]):
         self.name = None
         self.variables_to_freeze = variables_to_freeze
@@ -687,9 +692,12 @@ class GraphParser:
                         part2.append(element)
 
                 node1 = self.parse_expression(part1)
-                node2 = self.parse_expression(part2)
 
-                current_node = self.insert_new_asymmetric_operator(token, [node1, node2], "prefix_brackets")
+                if len(part2) == 1 and isint(part2[0]) and 2 <= int(part2[0]) <= self.max_expanded_power:
+                    current_node = self.insert_new_operator("*", [node1] * int(part2[0]), "infix")
+                else:
+                    node2 = self.parse_expression(part2)
+                    current_node = self.insert_new_asymmetric_operator(token, [node1, node2], "prefix_brackets")
 
             elif token in ["+", "*"]:
                 if not current_node:

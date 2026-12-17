@@ -49,7 +49,7 @@ std::size_t Bi )
     double C138 =  (  ( ae*zA ) + ( be*zB )  ) *cnst0;
     double C135 =  (  ( ae*yA ) + ( be*yB )  ) *cnst0;
     double C129 =  (  ( ae*xA ) + ( be*xB )  ) *cnst0;
-    double cnst2 = 1/ ( 2* ( std::pow(C98 , 2) )  ) ;
+    double cnst2 = 1/ ( 2* ( C98*C98 )  ) ;
     double C149 = C138-zC;
     double C321 = C138-zB;
     double C146 = C135-yC;
@@ -58,9 +58,9 @@ std::size_t Bi )
     double C140 = C129-xB;
     double C154 = ae*C149;
     double C153 = ae*C146;
-    double C152 =  (  (  ( std::pow(C103 , 2) ) + ( std::pow(C106 , 2) )  ) + ( std::pow(C107 , 2) )  ) *C104;
     double C151 = ae*C142;
-    double C169 = std::exp( ( - ( C152*cnst0 )  ) );
+    double C163 = - (  (  (  (  ( C103*C103 ) + ( C106*C106 )  ) + ( C107*C107 )  ) *C104 ) *cnst0 ) ;
+    double C169 = std::exp(C163);
     double C669 = C169* ( 2.*Pi ) ;
     double C170 = C169* ( 4*Pi ) ;
     double C670 = C102*C669;

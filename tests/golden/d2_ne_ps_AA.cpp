@@ -34,24 +34,24 @@ std::size_t matrix_size ,
 std::size_t Ai , 
 std::size_t Bi ) 
 {
+    double C72 = ae*ae;
     double C66 = ae+be;
     double C69 = ae*be;
     double C68 = xA-xB;
     double C76 = yA-yB;
     double C79 = zA-zB;
-    double C72 = std::pow(ae , 2);
     double cnst1 = 2*Pi;
     double C73 = bs[3];
     double C71 = bs[2];
     double C70 = bs[0];
     double C67 = bs[1];
     double C83 = 2*C66;
-    double C84 = std::pow(C66 , 2);
+    double C84 = C66*C66;
     double cnst2 = 1/C66;
     double C82 = 2*C69;
     double C343 = std::pow(C83 ,  ( -1 ) );
     double C92 = C67*C83;
-    double C91 = std::pow(C83 , 2);
+    double C91 = C83*C83;
     double cnst3 = 1/C84;
     double C103 = std::pow( ( -C83 )  , 3);
     double C102 = C71*C91;
@@ -60,21 +60,21 @@ std::size_t Bi )
     double C104 =  (  (  ( ae*yA ) + ( be*yB )  ) *cnst2 ) -yC;
     double C106 =  (  (  ( ae*zA ) + ( be*zB )  ) *cnst2 ) -zC;
     double C111 = C99*C92;
-    double C110 = std::pow(C99 , 2);
+    double C110 = C99*C99;
     double C108 = ae*C99;
-    double C121 = std::pow(C104 , 2);
+    double C121 = C104*C104;
     double C113 = ae*C104;
     double C229 = C104*C92;
-    double C126 = std::pow(C106 , 2);
+    double C126 = C106*C106;
     double C116 = ae*C106;
     double C291 = C106*C92;
     double C129 =  ( - ( C92*ae )  ) *cnst2;
-    double C59 = std::exp( ( - (  (  ( std::pow(C68 , 2) ) *C69 ) *cnst2 )  ) );
+    double C59 = std::exp( ( - (  (  ( C68*C68 ) *C69 ) *cnst2 )  ) );
     double C127 = C108*C67;
-    double C63 = std::exp( ( - (  (  ( std::pow(C76 , 2) ) *C69 ) *cnst2 )  ) );
+    double C63 = std::exp( ( - (  (  ( C76*C76 ) *C69 ) *cnst2 )  ) );
     double C133 =  ( C104*C99 ) *C72;
     double C131 = C113*C67;
-    double C62 = std::exp( ( - (  (  ( std::pow(C79 , 2) ) *C69 ) *cnst2 )  ) );
+    double C62 = std::exp( ( - (  (  ( C79*C79 ) *C69 ) *cnst2 )  ) );
     double C144 =  ( C106*C104 ) *C72;
     double C138 =  ( C106*C99 ) *C72;
     double C136 = C116*C67;

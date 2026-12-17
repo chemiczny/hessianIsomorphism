@@ -56,7 +56,8 @@ def test_polynomial_form(parser):
 
 
 @pytest.mark.parametrize("expression", [
-    "std::pow(a, 2)",
+    "std::pow(a, 3)",
+    "std::pow(b, -1)",
     "std::exp( - ( std::pow(a - b, 2) * c)  / ( a + c) )",
     "std::sqrt(Pi) * bs[0] / bs[1]",
     "1 / b",
@@ -90,3 +91,18 @@ def test_unary_minus_after_operator(parser, expression):
                    raises=Exception, strict=True)
 def test_identically_zero_difference(parser):
     insert(parser, "( a + b ) * ( a + b ) - ( a * a + 2 * a * b + b * b )")
+
+
+@pytest.mark.parametrize("left, right", [
+    ("std::pow(a, 2)", "a * a"),
+    ("std::pow(a - b, 2)", "std::pow(b - a, 2)"),
+    ("std::pow(a - b, 2)", "a * a - 2 * a * b + b * b"),
+    ("std::exp( std::pow(a - b, 2) * c )", "std::exp( c * std::pow(b - a, 2) )"),
+])
+def test_square_is_a_polynomial(parser, left, right):
+    assert insert(parser, left) == insert(parser, right)
+
+
+def test_power_expansion_can_be_disabled(parser):
+    parser.max_expanded_power = 0
+    assert insert(parser, "std::pow(a - b, 2)") != insert(parser, "std::pow(b - a, 2)")

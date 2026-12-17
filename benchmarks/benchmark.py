@@ -248,6 +248,9 @@ def compile_object(source, output, flags):
 
 def benchmark_file(path, args):
     from hessopt.cpp_parser import CppParser
+    from hessopt.graph_parser import GraphParser
+    if args.max_expanded_power is not None:
+        GraphParser.max_expanded_power = args.max_expanded_power
 
     workdir = Path(args.workdir) / path.name.replace(".ey.cpp", "")
     workdir.mkdir(parents=True, exist_ok=True)
@@ -328,6 +331,8 @@ def main():
     parser.add_argument("--workdir", default=str(REPO_ROOT / "benchmarks" / "build"),
                         help="where generated C++ and binaries go")
     parser.add_argument("--json", type=Path, help="also write raw results to this JSON file")
+    parser.add_argument("--max-expanded-power", type=int,
+                        help="override GraphParser.max_expanded_power (0 = keep std::pow as an atom)")
     args = parser.parse_args()
 
     args.scenarios = args.scenarios or DEFAULT_SCENARIOS

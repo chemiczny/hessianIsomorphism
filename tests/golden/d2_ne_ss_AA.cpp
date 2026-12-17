@@ -34,30 +34,30 @@ std::size_t matrix_size ,
 std::size_t Ai , 
 std::size_t Bi ) 
 {
+    double C70 = ae*ae;
     double C64 = ae+be;
     double C66 = ae*be;
     double C67 = xA-xB;
-    double C70 = std::pow(ae , 2);
-    double cnst0 = 2*Pi;
     double C76 = zA-zB;
     double C73 = yA-yB;
     double C69 = bs[2];
     double C68 = bs[0];
     double C65 = bs[1];
+    double cnst0 = 2*Pi;
     double C80 = 2*C64;
     double cnst1 = 1/C64;
     double C79 = 2*C66;
-    double cnst5 = 1/ ( std::pow(C64 , 2) ) ;
+    double cnst5 = 1/ ( C64*C64 ) ;
     double C89 = C65*C80;
-    double C88 = std::pow(C80 , 2);
+    double C88 = C80*C80;
     double C94 =  (  (  ( ae*xA ) + ( be*xB )  ) *cnst1 ) -xC;
     double C98 =  (  (  ( ae*zA ) + ( be*zB )  ) *cnst1 ) -zC;
     double C96 =  (  (  ( ae*yA ) + ( be*yB )  ) *cnst1 ) -yC;
-    double C59 = std::exp( ( - (  (  ( std::pow(C67 , 2) ) *C66 ) *cnst1 )  ) );
+    double C59 = std::exp( ( - (  (  ( C67*C67 ) *C66 ) *cnst1 )  ) );
     double C106 =  ( ae*C94 ) *C65;
-    double C60 = std::exp( ( - (  (  ( std::pow(C76 , 2) ) *C66 ) *cnst1 )  ) );
+    double C60 = std::exp( ( - (  (  ( C76*C76 ) *C66 ) *cnst1 )  ) );
     double C109 =  ( ae*C98 ) *C65;
-    double C61 = std::exp( ( - (  (  ( std::pow(C73 , 2) ) *C66 ) *cnst1 )  ) );
+    double C61 = std::exp( ( - (  (  ( C73*C73 ) *C66 ) *cnst1 )  ) );
     double C107 =  ( ae*C96 ) *C65;
     double C114 = 2*C109;
     double C113 = 2*C107;
@@ -76,9 +76,9 @@ std::size_t Bi )
     double cnst94 =  ( C124- (  (  ( C68* ( C59- (  ( C67*C95 ) *cnst1 )  )  ) *C79 ) *cnst1 )  ) +C124;
     double cnst97 =  ( C129- (  (  ( C68* ( C60- (  ( C76*C99 ) *cnst1 )  )  ) *C79 ) *cnst1 )  ) +C129;
     double cnst99 =  ( C128- (  (  ( C68* ( C61- (  ( C73*C97 ) *cnst1 )  )  ) *C79 ) *cnst1 )  ) +C128;
-    double cnst100 = cnst94+ (  (  ( C59* (  (  (  ( std::pow(C94 , 2) ) *C69 ) *C88 ) -C89 )  ) *C70 ) *cnst5 ) ;
-    double cnst103 = cnst97+ (  (  ( C60* (  (  (  ( std::pow(C98 , 2) ) *C69 ) *C88 ) -C89 )  ) *C70 ) *cnst5 ) ;
-    double cnst105 = cnst99+ (  (  ( C61* (  (  (  ( std::pow(C96 , 2) ) *C69 ) *C88 ) -C89 )  ) *C70 ) *cnst5 ) ;
+    double cnst100 = cnst94+ (  (  ( C59* (  (  (  ( C94*C94 ) *C69 ) *C88 ) -C89 )  ) *C70 ) *cnst5 ) ;
+    double cnst103 = cnst97+ (  (  ( C60* (  (  (  ( C98*C98 ) *C69 ) *C88 ) -C89 )  ) *C70 ) *cnst5 ) ;
+    double cnst105 = cnst99+ (  (  ( C61* (  (  (  ( C96*C96 ) *C69 ) *C88 ) -C89 )  ) *C70 ) *cnst5 ) ;
     const double d2nexy000000 =  (  ( cnst0* (  (  ( C127*C97 ) *cnst1 ) +cnst83 )  ) *C60 ) *cnst1;
     d2neyx[ (Ai + 0)*matrix_size + Bi +0] += d2nexy000000;
     d2nexy[ (Ai + 0)*matrix_size + Bi +0] += d2nexy000000;

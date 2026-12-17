@@ -15,6 +15,12 @@ import pickle
 
 
 class CppParser:
+    # The standard procedure runs the second pass (strong_division_reduction: a / b -> a * (1 / b)) only for graphs
+    # with fewer nodes than this after the first pass; None = always (default). The old limit (300000) dates from the
+    # expanded canonical forms, when this pass was too slow/memory-hungry on the biggest (dddd) files; with fingerprint
+    # keys the largest file (dddd_AC) takes ~2 min and ~1.8 GB.
+    division_reduction_node_limit = None
+
     def __init__(self, cpp_file, variables_to_freeze=[], graph_pickle="test.pickle",
                  frequent_subgraph_pickle="frequent.pickle"):
         self.cpp_file = cpp_file
@@ -62,7 +68,8 @@ class CppParser:
         # standard procedure start
         new_function.rebuild_graph()
         new_function.find_dead_ends()
-        if len(new_function.graph.nodes) < 300000:
+        limit = self.division_reduction_node_limit
+        if limit is None or len(new_function.graph.nodes) < limit:
             new_function.strong_division_reduction = True
             new_function.rebuild_graph()
             new_function.find_dead_ends()

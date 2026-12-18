@@ -206,8 +206,15 @@ tar -C testData -xJf testData/inputs_d1_gradients.tar.xz       # d1_ee, kinetic/
 - `testData/d2_ee_ppps_AA.ey.cpp` (tracked, uncompressed) is an **older, non-optimized** generation
   (2019-05, ~1.6× more `*`, 3× more `pow`). It is fine as a parser smoke test, but don't use it as a
   performance baseline.
-- `testData/d1_ee` is an old *flat* form. Current niedoida `d_ee` gradients use a staged recursive
-  scheme (`*_ints` → `*_vr` → `*_et` …), which this parser cannot read.
+- `testData/d1_ee` is the **current** niedoida `d_ee` gradient code (same on niedoida `dev` and `master`),
+  glued into one function per file. In niedoida (`gto_d1_kit/src/d_ee_<shells>_<X>N.ey.cpp`) each gradient
+  is split into stages, each a separate function in its own file: `A0` `*_ints` → `A1` `*_vr` → `A2` `*_et`
+  → `A3` `*_hr` (by the names: integrals, vertical, electron-transfer and horizontal recurrence). Each
+  stage is straight-line code with no loops or recursive calls (the recurrences were unrolled at generation
+  time) and passes its results to the next one in a local array (`g[]`, `vrx[]`, `etx[]`, `hrx[]`). `A4` is
+  the driver that calls the stages and does `gx[i] += hrx[i]`, and `A5` loops over primitives and calls `A4`.
+  Checked for `d_ee_ppps_A4`: all 497 definitions and all 81 output updates of the glued file are
+  identical to those in `A0`–`A4`, with the same `C…` names. The split was made to make compilation easier.
 - An even older full set (`testData/latest/`, 831 MB) and the compiled reference library
   (`automateusz_lib_reference/`, used by `scripts/compile_reference.sh`) were deliberately left out.
 

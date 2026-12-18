@@ -57,9 +57,14 @@ The `O0` pragma in d2 is most likely there because of compile time and memory. F
 | `d_kinetic5` | 400/113/7 → 415/4/6 | 1.2× | 1.5× | **0.95×** |
 | `d_ne_pp_A0` | 215/98/7 → 304/3/4 | 1.5× | 1.6× | **1.07×** |
 | `d_overlap5` | 160/29/2 → 164/3/2 | 1.1× | 1.3× | **1.09×** |
-| `d_ee_ppps_A4` (old flat d1 form, no longer used in niedoida) | 626/459/3 → 928/8/2 | 1.5× | 1.8× | 1.5× |
+| `d_ee_ppps_A4` (niedoida's stages glued into one function, see below) | 626/459/3 → 928/8/2 | 1.5× | 1.8× | 1.5× |
 
 The bold column is the configuration niedoida actually uses for that file. All runs: 0 failures.
+
+`d_ee_ppps_A4` is the current niedoida d1 two-electron gradient, but with the stages glued into one function.
+niedoida splits it into separate functions, each in its own file (`_ints` → `_vr` → `_et` → `_hr`, plus a driver;
+see CLAUDE.md, "Input data"). The reference here is therefore the glued function, not niedoida's split build,
+where the compiler cannot optimize across stages and the intermediate arrays go through memory.
 
 Conclusions:
 

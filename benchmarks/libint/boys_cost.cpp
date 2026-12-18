@@ -17,5 +17,5 @@ int main() {
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count(); };
     int n = 1; while (run(n) < 0.02) n *= 2; n = int(n * 0.3 / run(n));
     std::vector<double> t; for (int r = 0; r < 7; ++r) t.push_back(run(n) / n * 1e6);
-    std::sort(t.begin(), t.end()); std::printf("Boys F0..F5 incl. T: %.4f us %d\n", t[3], sink == 42.0);
+    std::sort(t.begin(), t.end()); std::printf("Boys F0..F%d incl. T: %.4f us %d\n", MMAX, t[3], sink == 42.0);
 }

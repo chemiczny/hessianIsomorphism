@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
-# Build and run the (pp|ps) Hessian benchmark: automateusz / hessopt / libint.
+# Build and run the Hessian benchmark of one primitive quartet: automateusz / hessopt / libint.
 # Every variant is checked against libint (all 78 second-derivative components) before timing.
 #
-# usage: benchmarks/libint/run.sh AUTOMATEUSZ_GTO_D2_DIR LIBINT_PREFIX [OUT_DIR]
+# usage: benchmarks/libint/run.sh QUARTET AUTOMATEUSZ_GTO_D2_DIR LIBINT_PREFIX [OUT_DIR]
+#   QUARTET                 ppps or pppp (see quartets.py)
 #   AUTOMATEUSZ_GTO_D2_DIR  clone of https://github.com/chemiczny/automateusz_gto_d2
 #   LIBINT_PREFIX           conda env with libint (full), libint-devel, libint-cxx-devel, eigen, boost-cpp
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
-AUTO=$(cd "$1" && pwd)
-LIBINT=$2
-OUT=${3:-$REPO/benchmarks/build/libint}
+QUARTET=$1
+AUTO=$(cd "$2" && pwd)
+LIBINT=$3
+OUT=${4:-$REPO/benchmarks/build/libint/$QUARTET}
 PY=${PYTHON:-$REPO/.venv/bin/python}
+# flag sets for which the merged (one-function) variants are built; large quartets need too much time and
+# memory at -O2/-O3 (see benchmarks/compile_scaling.md), e.g. MERGED_SETS=O0fm for pppp
+MERGED_SETS=${MERGED_SETS:-"O0fm O2 O3fm"}
 
-"$PY" "$HERE/generate.py" --automateusz "$AUTO" --out "$OUT"
+"$PY" "$HERE/generate.py" --quartet "$QUARTET" --automateusz "$AUTO" --out "$OUT"
 
-INC="-I$LIBINT/include -I$LIBINT/include/eigen3 -I$HERE"
+INC="-I$LIBINT/include -I$LIBINT/include/eigen3 -I$HERE -I$OUT"
 LNK="-L$LIBINT/lib -Wl,-rpath,$LIBINT/lib -lint2"
 cd "$OUT"
 g++ -O2 -std=c++17 -c "$HERE/bench.cpp" $INC -o bench.o
@@ -31,6 +36,7 @@ for k in O0fm O2 O3fm; do
             sh -c "g++ ${FLAGS[$k]} -c {} -I$AUTO/include -o $d/\$(basename {} .cpp).o"
         g++ bench.o $d/*.o $LNK -o $d/bench
     done
+    [[ " $MERGED_SETS " == *" $k "* ]] || continue
     for v in merged_orig merged_hessopt merged_hessopt_dfs; do
         d=obj_${v}_$k; mkdir -p $d
         g++ ${FLAGS[$k]} -c src/merged/$v.cpp -o $d/merged.o
@@ -49,6 +55,7 @@ for k in O0fm O2 O3fm; do
     echo "[$k] automateusz, 6 blocks + invar. : $(row obj_orig_$k/bench six)"
     echo "[$k] hessopt, 6 blocks + invar.     : $(row obj_hessopt_$k/bench six)"
     echo "[$k] hessopt DFS, 6 blocks + invar. : $(row obj_hessopt_dfs_$k/bench six)"
+    [[ " $MERGED_SETS " == *" $k "* ]] || continue
     echo "[$k] automateusz merged (6 blocks)  : $(row obj_merged_orig_$k/bench merged)"
     echo "[$k] hessopt merged (one graph)     : $(row obj_merged_hessopt_$k/bench merged)"
     echo "[$k] hessopt DFS merged (one graph) : $(row obj_merged_hessopt_dfs_$k/bench merged)"

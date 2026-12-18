@@ -73,6 +73,46 @@ Conclusions:
   the equivalent work on such small functions. The optimizer also *increases* the number of
   multiplications there while removing divisions.
 
+## d1 two-electron gradients (`testData/d1_ee`, 2026-12-18)
+
+These are niedoida's current `d_ee` gradients with the stages glued into one function (see the note above
+and CLAUDE.md, "Input data"). The reference is the glued function, so the comparison ignores the split
+build. One `*_A4` file (gradient with respect to center A) per shell combination; µs per call for the
+optimized function, same session:
+
+| File | KB | `*` / `/` / `sqrt` ref → opt | `-O0 -ffast-math` | `-O2` | **`-O3 -ffast-math`** topo | **`-O3 -ffast-math`** DFS |
+|---|---|---|---|---|---|---|
+| `psss` | 5 | 92/48/2 → 128/5/1 | 1.63× | 1.42× | 1.11× | 1.13× |
+| `ppss` | 11 | 217/134/2 → 294/7/1 | 1.81× | 1.75× | 1.34× | 1.35× |
+| `ppps` | 30 | 626/459/2 → 929/8/1 | 1.62× | 1.82× | 1.53× | 1.51× |
+| `pppp` | 93 | 1908/1323/2 → 2906/8/1 | 1.60× | 1.77× | 1.05× | 1.07×¹ |
+| `dpps` | 59 | 1332/920/137 → 2021/8/3 | 1.62× | 1.65× | 1.59× | 1.59× |
+| `dppp` | 187 | 4014/2443/407 → 5988/8/3 | 1.49× | 1.39× | 1.01× | 1.11× |
+| `ddps` | 156 | 3366/2443/497 → 5320/8/7 | 1.51× | 1.65× | 1.04× | 1.07× |
+| `ddpp` | 433 | 9268/4343/1487 → 12794/8/7 | 1.27× | 1.25× | 0.98× | 1.05× |
+| `ddds` | 345 | 7363/4343/1457 → 10786/8/13 | 1.41× | 1.35× | 1.07× | 1.11× |
+| `dddp` | 923 | 19441/9189/4367 → 26711/8/13 | 1.21× | 1.19× | 0.95× | 1.03× |
+
+¹ The DFS run measured a slower reference for `pppp` (1.215 vs 1.065 µs, same code), so its 1.22× speedup is
+drift. The value here uses the optimized time alone (2% faster than topo).
+
+- **At niedoida's d1 flags (`-O3 -ffast-math`) there is no gain on medium and large files**: 0.95–1.07×
+  (topological), 1.03–1.11× (DFS). The small `ppss`/`ppps`/`dpps` gain 1.3–1.6×, a fraction of a µs.
+  As with the one-electron gradients, hessopt removes almost all `/` and `sqrt` but adds 40–55% `*`, and at
+  `-O3` the compiler already does most of that work on this (Obara–Saika-like) code.
+- DFS order: 3–6% faster at `-O3` on the larger files, 20–40% slower at `-O0`.
+- `dddd` (2.2 MB) was not measured (compile time).
+
+**Open: numerical differences.** On `dppp`, `ddds` and `dddp`, single outputs at a few points differ from
+the reference by a relative 1e-8 to 1.5e-6 (`dppp` 1, `ddds` 1, `dddp` 20–29 of 1.15 M values), above the
+benchmark threshold. Everywhere else the maximum is 1e-10–1e-9. It also happens at plain `-O2`, so it is
+not fast-math. It is **not** a fingerprint collision: with `--canonical-keys expanded` the generated code for
+`dppp` and `ddds` is byte-identical (`dddp` with expanded keys needs >10 GB and was not run). So it comes
+from the rearrangement itself (reordering, CSE, division by multiplying with a reciprocal, polynomial
+normalization: likely cancellation). Not yet known which side is more accurate; next step: evaluate both in
+`__float128` at the failing points. Until then, treat hessopt output for larger d1_ee functions as not
+validated.
+
 ## Effect of parsing `std::pow(x, 2)` as `x*x` (`GraphParser.max_expanded_power`)
 
 Since this change, `std::pow(x, n)` with an integer literal 2 ≤ n ≤ `max_expanded_power` (default 2) is

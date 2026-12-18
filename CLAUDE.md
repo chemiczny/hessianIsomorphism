@@ -92,6 +92,11 @@ scales ~cubically.
 `benchmarks/libint/` compares the full ERI Hessian of a primitive (pp|ps) quartet with libint 2.14.1
 (verified on all 78 components): best hessopt (6 blocks as one graph, DFS statement order, `-O3`) is on par
 with libint (11.5 vs 11.3 µs; 13.1 µs in the default order).
+`benchmarks/libint_gradient/` does the same for the full ERI gradient of a primitive (pp|ps) and (pp|pp) quartet
+(niedoida's d1 code split as built, glued, hessopt; all agree with libint): for (pp|ps) hessopt is 1.85× faster
+than libint, but only because of libint's fixed per-call cost; for (pp|pp) libint is 1.5× faster than the best
+hessopt and 2.7× faster than niedoida as built. Per component, the McMurchie–Davidson Hessian code costs ~2×
+the d1 gradient code.
 `benchmarks/compile_scaling.md` (open problem): at -O2/-O3 g++ time and memory grow superlinearly with function
 size (ddsd 30k statements: 15 min, 8.5 GB; dpdd: out of memory); a naive split into functions compiles but runs 1.5–2× slower.
 The automateusz input is McMurchie–Davidson with naive symbolic derivatives (see that README).

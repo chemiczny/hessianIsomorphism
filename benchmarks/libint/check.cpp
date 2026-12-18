@@ -44,9 +44,6 @@ int main() {
                     worst > 0 ? "  (some libint zeros where auto nonzero)" : "");
     }
     // expected ratio if automateusz uses unnormalized primitives: 1 / prod N(alpha, l)
-    auto N = [](double a, int l) {
-        return std::pow(2 * a / M_PI, 0.75) * std::pow(4 * a, l / 2.0);  // (2l-1)!! = 1 for l<=1
-    };
-    std::printf("1/prod(N) = %.12g\n", 1.0 / (N(q.a, 1) * N(q.b, 1) * N(q.c, 1) * N(q.d, 0)));
+    std::printf("1/prod(N) = %.12g\n", 1.0 / primitive_norm(q));
     libint2::finalize();
 }

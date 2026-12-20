@@ -49,6 +49,10 @@ class GraphParser:
     # Both merge the same nodes (barring a ~1e-37 collision), so the generated code is the same. Class attribute:
     # parsing happens in __init__, and all forms of one graph must come from the same algebra.
     canonical_keys = "fingerprint"
+    # Experimental, fingerprint keys only: 1/x gets the key inverse(key(x)) mod P instead of a fresh atom, so
+    # 1/(p*p) == (1/p)*(1/p) and 1/(2p) == (1/2)*(1/p); std::pow(x, -n) (integer literal n <= max_expanded_power)
+    # is parsed as (1/x)^n. Class attribute: parsing happens in __init__.
+    reciprocal_keys = False
 
     def __init__(self, source=None, last_line=None, variables_to_freeze=[]):
         self.name = None
@@ -605,6 +609,16 @@ class GraphParser:
             devider = self.insert_new_asymmetric_operator("/", ["1", inputs[1]], "infix")
             return self.insert_new_operator("*", [inputs[0], devider], "infix")
 
+        elif (operator_name == "/" and inputs[0] == "1" and self.reciprocal_keys
+              and self.canonical_keys == "fingerprint" and level > self.force_prime_level):
+            canonical_form = self.forms.reciprocal(self.graph.nodes[inputs[1]]["form"])
+            key = canonical_form.generate_key()
+
+            if key in self.key_to_unique_operator_nodes and not force_new_node:
+                existing_node = self.key_to_unique_operator_nodes[key]
+                self.graph.nodes[existing_node]["form"] = canonical_form
+                return existing_node
+
         else:
             #            simple_key = "_".join(sorted(inputs)) + "_"+operator_name
             input_keys = [str(self.graph.nodes[n]["form"].generate_key()) for n in inputs]
@@ -709,6 +723,11 @@ class GraphParser:
 
                 if len(part2) == 1 and isint(part2[0]) and 2 <= int(part2[0]) <= self.max_expanded_power:
                     current_node = self.insert_new_operator("*", [node1] * int(part2[0]), "infix")
+                elif (self.reciprocal_keys and len(part2) == 2 and part2[0] == "-" and isint(part2[1])
+                      and 1 <= int(part2[1]) <= max(1, self.max_expanded_power)):
+                    reciprocal = self.insert_new_asymmetric_operator("/", ["1", node1], "infix")
+                    n = int(part2[1])
+                    current_node = reciprocal if n == 1 else self.insert_new_operator("*", [reciprocal] * n, "infix")
                 else:
                     node2 = self.parse_expression(part2)
                     current_node = self.insert_new_asymmetric_operator(token, [node1, node2], "prefix_brackets")

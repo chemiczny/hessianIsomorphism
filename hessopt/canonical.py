@@ -249,5 +249,12 @@ class FingerprintAlgebra:
     def negate(form):
         return FingerprintForm(-form.key % FINGERPRINT_MODULUS)
 
+    @staticmethod
+    def reciprocal(form):
+        """Key of 1/form: the inverse mod P, so forms become rational functions (1/(p*p) == (1/p)*(1/p))."""
+        if form.key == 0:
+            raise ZeroDivisionError("reciprocal of a zero fingerprint")
+        return FingerprintForm(pow(form.key, FINGERPRINT_MODULUS - 2, FINGERPRINT_MODULUS))
+
 
 FORM_ALGEBRAS = {algebra.name: algebra for algebra in (ExpandedAlgebra, FingerprintAlgebra)}

@@ -1,12 +1,12 @@
 # Hessian benchmark against libint
 
 The full set of second derivatives (all 78 components over the 12 center coordinates) of the
-electron-repulsion integrals for one **primitive quartet**, `(pp|ps)` or `(pp|pp)`, is computed three ways:
+electron-repulsion integrals for one **primitive quartet**, `(pp|ss)`, `(pp|ps)` or `(pp|pp)`, is computed three ways:
 
 1. **automateusz** (as in niedoida's `gto_d2_kit`): the generated block functions `AA`, `AB`, `AC`
    plus the hand-written permutation blocks from
    [automateusz_gto_d2](https://github.com/chemiczny/automateusz_gto_d2), and the Boys function
-   values (`F_0..F_5` for `(pp|ps)`, `F_0..F_6` for `(pp|pp)`);
+   values (`F_0..F_4` for `(pp|ss)`, `F_0..F_5` for `(pp|ps)`, `F_0..F_6` for `(pp|pp)`);
 2. **hessopt**: the same, with the generated functions optimized by hessopt, either one function per
    block or all six independent blocks merged into **one graph**, each in the default or DFS statement order;
 3. **libint 2** `Engine(Operator::coulomb, deriv_order = 2)`.
@@ -142,6 +142,30 @@ Operations (generated `AA`+`AB`+`AC`): `*` 56 456 → 39 185, `/` 6005 → 39, `
 - **Hessian vs gradient code** (`(pp|pp)`, `-O3 -ffast-math`, niedoida's code as built): Hessian 76.8 µs,
   gradient 6.56 µs (`benchmarks/libint_gradient/`), i.e. 11.7× for 6.5× more components; libint 8×. Per
   component the McMurchie–Davidson Hessian code costs ~1.8× the d1 gradient code, as for `(pp|ps)`.
+
+### `(pp|ss)` (2026-12-20)
+
+Same method, 9 elements per component; single `run.sh ppss` run. Every variant passed the verification (829 440
+values vs libint). The `CC` block calls `sspp_AA` with the centers in CDAB order.
+
+| Variant | `-O0 -ffast-math` (niedoida d2) | `-O2` | `-O3 -ffast-math` |
+|---|---|---|---|
+| automateusz, 10 blocks (as in niedoida) | 37.5 | 18.9 | 6.84 |
+| automateusz, 6 blocks + invariance | 21.6 | 11.9 | 4.49 |
+| automateusz, 6 blocks merged into one function | 21.9 | 12.7 | 4.54 |
+| hessopt, 6 blocks + invariance | 5.38 | 4.36 | 3.98 |
+| hessopt DFS, 6 blocks + invariance | 7.02 | 4.20 | 3.61 |
+| hessopt, 6 blocks as one graph | **4.18** | 3.85 | 3.48 |
+| **hessopt DFS, 6 blocks as one graph** | 5.49 | **3.25** | **3.08** |
+| **libint 2.14.1** (prebuilt) | | **5.13 / 5.28** | |
+
+- **hessopt is 1.7× faster than libint** (3.08 vs 5.1–5.3 µs), and one graph helps here (merged function: 5974
+  statements, compiles in seconds).
+- **With `GraphParser.reciprocal_keys`** (1/x keyed by the inverse of key(x), see CLAUDE.md) the merged
+  function goes from 11 254 to 8 055 operations (`*` 7336 → 5200). Old and new binaries run back to back,
+  median of 3 (µs): libint 5.17 / 5.16, one graph `-O0` 4.27 → 3.39, 6 blocks DFS `-O3` 3.74 → 3.04, one graph
+  DFS `-O2` 3.39 → 2.73, one graph DFS `-O3` 3.01 → **2.48**, i.e. **2.1× faster than libint**. All variants
+  again passed the verification against libint.
 
 ### Statement order (DFS)
 

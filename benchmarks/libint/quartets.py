@@ -20,6 +20,12 @@ QUARTETS = {
         derived=["AD", "BB", "BC", "BD", "CC", "CD", "DD"],
         copies=[("AA", "ppps_AA", "ABCD"), ("AB", "ppps_AB", "ABCD"), ("AC", "ppps_AC", "ABCD"),
                 ("BB", "ppps_AA", "BACD"), ("BC", "ppps_AC", "BACD"), ("CC", "pspp_AA", "CDAB")]),
+    "ppss": dict(
+        shells="ppss",
+        generated=["ppss_AA", "ppss_AB", "ppss_AC", "sspp_AA", "sspp_AB"],
+        derived=["AD", "BB", "BC", "BD", "CC", "CD", "DD"],
+        copies=[("AA", "ppss_AA", "ABCD"), ("AB", "ppss_AB", "ABCD"), ("AC", "ppss_AC", "ABCD"),
+                ("BB", "ppss_AA", "BACD"), ("BC", "ppss_AC", "BACD"), ("CC", "sspp_AA", "CDAB")]),
     "pppp": dict(
         shells="pppp",
         generated=["pppp_AA", "pppp_AB", "pppp_AC"],

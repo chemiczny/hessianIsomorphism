@@ -115,3 +115,10 @@ Operation counts for `(pp|pp)`: one glued `eri_gradient_1111_1` has 1908 `*` / 1
   2.03 µs, i.e. ~14×, so per component the McMurchie–Davidson Hessian code is about 2× more expensive than
   the Obara–Saika-like gradient code. Against libint: original Hessian 2.4× slower, original `(pp|ps)` gradient
   1.2× slower (but 2.7× slower for `(pp|pp)`).
+- **`GraphParser.reciprocal_keys` changes nothing here** (2026-12-21, `(pp|pp)`). The hessopt version of
+  `eri_gradient_1111_1` is identical in operation count (5150) with and without it; the one-graph function goes
+  from 15 206 to 14 910 (−2%). Old and new binaries run back to back, median of 3 (µs): libint 2.46 / 2.49,
+  hessopt `-O0` 4.54 / 4.59, hessopt DFS `-O3` 3.69 / 3.57, one graph DFS `-O3` 3.78 / 3.66, i.e. within noise.
+  The gradient code divides almost only by `p` and `q` themselves (631× `/ q`, 261× `/ p` in the glued function),
+  so there are no unrelated denominator atoms to merge. The Hessian code divides by many separately named
+  denominators (`2p`, `4q`, `p·(p+q)`, …), where the option cuts 21–41% of the operations.

@@ -94,7 +94,8 @@ scales ~cubically.
 with libint (11.5 vs 11.3 µs; 13.1 µs in the default order). For (pp|pp) (`run.sh pppp`, `quartets.py`) libint is
 1.7× faster than the best hessopt (19.6 vs 32.9 µs); one graph no longer helps there and takes 7–8 min / 6–7.5 GB
 to compile at -O2/-O3. For (pp|ss) (`run.sh ppss`) hessopt is 1.7× faster than libint (3.08 vs 5.1 µs), 2.1× with
-`reciprocal_keys` (2.48 µs).
+`reciprocal_keys` (2.48 µs); with `reciprocal_keys` the (pp|pp) gap to libint shrinks from 1.7× to 1.13× (23.1 vs
+20.4 µs).
 `benchmarks/libint_gradient/` does the same for the full ERI gradient of a primitive (pp|ps) and (pp|pp) quartet
 (niedoida's d1 code split as built, glued, hessopt; all agree with libint): for (pp|ps) hessopt is 1.85× faster
 than libint, but only because of libint's fixed per-call cost; for (pp|pp) libint is 1.5× faster than the best
@@ -177,7 +178,7 @@ tokenize with `shlex` and a manual bracket stack. Unary minus is the usual sourc
   `1/(p*p)` == `(1/p)*(1/p)`, `1/(2p)` == `(1/2)*(1/p)`, `(a*b)/b` == `a`; `std::pow(x, -n)` (integer literal
   n ≤ `max_expanded_power`) is parsed as `(1/x)^n`. Without it every distinct denominator (`1/p`, `1/(p*p)`,
   `1/(2p)`, `pow(2p, -1)`, `1/(p(p+q))`, …) is an unrelated atom. It cuts the operation count by 21–32% on d2
-  inputs (merged (pp|ss): 11 254 → 8 055) and ~2% on d1. Not the default yet, so the golden files are unchanged;
+  inputs (merged (pp|ss): 11 254 → 8 055; (pp|pp) blocks: −41%) and ~2% on d1. Not the default yet, so the golden files are unchanged;
   `test_numerical.py` checks it on every input.
 - `GraphParser.emit_order` (class attribute, read at write time, default `"topological"`): statement order of
   `write_function_from_graph` (`emission_order()`). `"dfs"` emits each output right after the inputs it still

@@ -142,6 +142,13 @@ Operations (generated `AA`+`AB`+`AC`): `*` 56 456 → 39 185, `/` 6005 → 39, `
 - **Hessian vs gradient code** (`(pp|pp)`, `-O3 -ffast-math`, niedoida's code as built): Hessian 76.8 µs,
   gradient 6.56 µs (`benchmarks/libint_gradient/`), i.e. 11.7× for 6.5× more components; libint 8×. Per
   component the McMurchie–Davidson Hessian code costs ~1.8× the d1 gradient code, as for `(pp|ps)`.
+- **With `GraphParser.reciprocal_keys`** (2026-12-21, see CLAUDE.md): the generated `AA`+`AB`+`AC` go from
+  63 239 to 37 036 operations (−41%; `*` 39 215 → 22 300). Two `MERGED_SETS=none` builds, old and new binaries
+  run back to back, median of 3 (µs): libint 20.5 / 20.4, niedoida as built (10 blocks, `-O0`) 179 / 180 (controls);
+  hessopt 6 blocks `-O0` 46.4 → 31.7, DFS `-O2` 36.0 → 24.3, `-O3` 37.3 → 26.2, DFS `-O3` 35.1 → **23.1**.
+  **libint is now only 1.13× faster** (20.4 vs 23.1 µs, before 1.7×), and against niedoida as built hessopt is
+  5.7× faster at the same flags (before 3.9×). All variants passed the verification (the same 22–26 known
+  precision differences as before). The merged function was not built.
 
 ### `(pp|ss)` (2026-12-20)
 

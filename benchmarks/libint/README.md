@@ -1,12 +1,12 @@
 # Hessian benchmark against libint
 
 The full set of second derivatives (all 78 components over the 12 center coordinates) of the
-electron-repulsion integrals for one **primitive (pp|ps) quartet** is computed three ways:
+electron-repulsion integrals for one **primitive quartet**, `(pp|ps)` or `(pp|pp)`, is computed three ways:
 
 1. **automateusz** (as in niedoida's `gto_d2_kit`): the generated block functions `AA`, `AB`, `AC`
    plus the hand-written permutation blocks from
    [automateusz_gto_d2](https://github.com/chemiczny/automateusz_gto_d2), and the Boys function
-   values `F_0..F_5`;
+   values (`F_0..F_5` for `(pp|ps)`, `F_0..F_6` for `(pp|pp)`);
 2. **hessopt**: the same, with the generated functions optimized by hessopt, either one function per
    block or all six independent blocks merged into **one graph**, each in the default or DFS statement order;
 3. **libint 2** `Engine(Operator::coulomb, deriv_order = 2)`.
@@ -21,14 +21,18 @@ git clone https://github.com/chemiczny/automateusz_gto_d2.git /path/to/automateu
 conda create -n libint_bench -c conda-forge --override-channels \
     "libint=2.14.1=full*" libint-devel libint-cxx-devel eigen boost-cpp
 # 4. generate, build, verify, time (~15-20 min, mostly compiling the merged function at -O2/-O3)
-benchmarks/libint/run.sh /path/to/automateusz_gto_d2 ~/miniconda3/envs/libint_bench
+benchmarks/libint/run.sh ppps /path/to/automateusz_gto_d2 ~/miniconda3/envs/libint_bench
+# (pp|pp): the merged function has ~33k statements (hessopt) / ~85k (original), which takes 7-8 min and
+# 6-7.5 GB per -O2/-O3 compile (hessopt) or more than the RAM (original); build it at -O0 only (~13 min)
+MERGED_SETS=O0fm benchmarks/libint/run.sh pppp /path/to/automateusz_gto_d2 ~/miniconda3/envs/libint_bench
 ```
 
 Files:
 
 | File | Purpose |
 |---|---|
-| `generate.py` | Copies the 7 generated functions and 7 permutation blocks; writes the hessopt versions (default and DFS statement order), the merged function and its hessopt versions. |
+| `quartets.py` | The supported quartets: which generated functions and permutation blocks the 10 Hessian blocks need, and the 6 calls of the merged variant. |
+| `generate.py` | Copies the generated functions and the 7 permutation blocks; writes the hessopt versions (default and DFS statement order), the merged function and its hessopt versions, and `quartet.hpp` (sizes, block functions, element remaps). |
 | `build_merged.py` | Merges the 6 independent blocks into one C++ function (see below). |
 | `common.hpp` | Quartet, Boys values via libint's `FmEval_Chebyshev7`, the 10-block and 6-block + invariance Hessians, libint setup. |
 | `check.cpp` | Establishes the conventions against libint (see Verification). |
@@ -50,13 +54,15 @@ Files:
   (ᵀ = swap of the two center-coordinate indices).
 - **Merged graph** (`build_merged.py`): the six block calls are inlined into one function. Parameters
   are replaced by the (permuted) actual inputs and locals get a per-block suffix. The frozen variables
-  of each center order are mapped to the equal ones of the `ABCD` order (`p, q, P, Q` are invariant
-  under A↔B, and swap under bra↔ket). hessopt then optimizes the whole function as one graph.
-  (hessopt already unified these through their canonical forms; the explicit mapping changes nothing.)
-- **Verification**: every variant is compared with libint on all 78 components × 27 elements for 1024
-  random quartets (2 488 320 values) before it is timed. Everywhere, including the original automateusz
-  code, the same 2 near-zero values differ by a relative ~7e-8. This is a precision difference, not an
-  error.
+  of each center order are matched numerically to those of the `ABCD` order: an equal one becomes the
+  shared `ABCD` variable (`p, q, P, Q` are invariant under A↔B and swap under bra↔ket), an opposite one
+  (`xAB` under A↔B) an ordinary local `-xAB` that hessopt canonicalizes. hessopt then optimizes the whole
+  function as one graph.
+- **Verification**: every variant is compared with libint on all 78 components × all elements for 1024
+  random quartets (`(pp|ps)`: 2 488 320 values, `(pp|pp)`: 7 464 960) before it is timed. For `(pp|ps)`,
+  everywhere, including the original automateusz code, the same 2 near-zero values differ by a relative
+  ~7e-8. For `(pp|pp)` 22 values of the original automateusz code differ by up to 5e-7, and 24–26 of
+  hessopt's. These are precision differences of the generated code, not errors.
 
 ## libint configuration used
 
@@ -102,6 +108,40 @@ occasionally spike by 2–3×, which is why medians are used. Every variant pass
   minimum; 9 before #8). Multiplications drop from 29.1k to 23.5k. The run-time gain is clear at `-O0`
   and, with DFS order, at `-O2`/`-O3`. Compiling the merged hessopt function takes ~2 min at `-O2` versus 2 s at `-O0`.
 - **Boys function:** 0.05 µs per quartet; irrelevant for the comparison.
+
+### `(pp|pp)` (2026-12-18)
+
+Same method, 81 elements per component; median of 4 runs. The merged variants were built at `-O0` by
+`run.sh` (`MERGED_SETS=O0fm`), and hessopt DFS as one graph separately at `-O2` (compile 8 min, 5.7 GB) and
+`-O3 -ffast-math` (7 min, 7.5 GB); the original merged function was not compiled at `-O2`/`-O3` (85k
+statements). Every variant passed the verification (7 464 960 values vs libint, see above) before timing.
+
+| Variant | `-O0 -ffast-math` (niedoida d2) | `-O2` | `-O3 -ffast-math` |
+|---|---|---|---|
+| automateusz, 10 blocks (as in niedoida) | 177.6 | 104.1 | 76.8 |
+| automateusz, 6 blocks + invariance | 106.1 | 64.2 | 48.1 |
+| automateusz, 6 blocks merged into one function | 125.9 | | |
+| hessopt, 6 blocks + invariance | **46.2** | 37.3 | 35.7 |
+| hessopt DFS, 6 blocks + invariance | 52.5 | 35.4 | 33.5 |
+| hessopt, 6 blocks as one graph | 48.6 | | |
+| **hessopt DFS, 6 blocks as one graph** | 54.6 | **35.0** | **32.9** |
+| **libint 2.14.1** (prebuilt) | | **19.6** | |
+
+Operations (generated `AA`+`AB`+`AC`): `*` 56 456 → 39 185, `/` 6005 → 39, `pow` 494 → 21. Merged function:
+`*` 111 270 → 67 256, `exp` 36 → 6.
+
+- **libint is 1.7× faster than the best hessopt** (19.6 vs 32.9 µs), while for `(pp|ps)` they were on par.
+  From `(pp|ps)` to `(pp|pp)` (27 → 81 elements) libint gets 1.7× slower, hessopt 2.9× slower and the
+  original code 2.8× slower (`-O3 -ffast-math`, 10 blocks). As with the gradients
+  (`benchmarks/libint_gradient/`), libint's advantage grows with the angular momentum.
+- **Against niedoida's current setup** (10 blocks, `O0` pragma, 177.6 µs): hessopt at the same flags is
+  3.8× faster, libint 9× faster.
+- **One graph no longer helps**: within noise of the per-block DFS variant at `-O2`/`-O3`, and slower at
+  `-O0`. The copies called with permuted centers share little beyond the prefactors, while the compile
+  takes minutes and gigabytes instead of seconds.
+- **Hessian vs gradient code** (`(pp|pp)`, `-O3 -ffast-math`, niedoida's code as built): Hessian 76.8 µs,
+  gradient 6.56 µs (`benchmarks/libint_gradient/`), i.e. 11.7× for 6.5× more components; libint 8×. Per
+  component the McMurchie–Davidson Hessian code costs ~1.8× the d1 gradient code, as for `(pp|ps)`.
 
 ### Statement order (DFS)
 

@@ -91,7 +91,9 @@ for the scenarios (how niedoida compiles each kit) and recorded results. In shor
 scales ~cubically.
 `benchmarks/libint/` compares the full ERI Hessian of a primitive (pp|ps) quartet with libint 2.14.1
 (verified on all 78 components): best hessopt (6 blocks as one graph, DFS statement order, `-O3`) is on par
-with libint (11.5 vs 11.3 µs; 13.1 µs in the default order).
+with libint (11.5 vs 11.3 µs; 13.1 µs in the default order). For (pp|pp) (`run.sh pppp`, `quartets.py`) libint is
+1.7× faster than the best hessopt (19.6 vs 32.9 µs); one graph no longer helps there and takes 7–8 min / 6–7.5 GB
+to compile at -O2/-O3.
 `benchmarks/libint_gradient/` does the same for the full ERI gradient of a primitive (pp|ps) and (pp|pp) quartet
 (niedoida's d1 code split as built, glued, hessopt; all agree with libint): for (pp|ps) hessopt is 1.85× faster
 than libint, but only because of libint's fixed per-call cost; for (pp|pp) libint is 1.5× faster than the best

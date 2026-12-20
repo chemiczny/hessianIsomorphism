@@ -1,4 +1,4 @@
-// Full second-derivative (Hessian) block set of one primitive (pp|ps) quartet:
+// Full second-derivative (Hessian) block set of one primitive quartet (quartet.hpp):
 // automateusz-style (10 blocks + Boys) vs libint2 Engine (deriv_order = 2).
 // Prints JSON: correctness vs libint and median time per quartet (us).
 #include <algorithm>
@@ -37,8 +37,7 @@ int main(int argc, char** argv) {
         hessian(fm, q, H);
         L.engine.compute(sh[t][0], sh[t][1], sh[t][2], sh[t][3]);
         const auto& res = L.engine.results();
-        auto N = [](double a, int l) { return std::pow(2 * a / M_PI, 0.75) * std::pow(4 * a, l / 2.0); };
-        const double norm = N(q.a, 1) * N(q.b, 1) * N(q.c, 1) * N(q.d, 0);
+        const double norm = primitive_norm(q);
         double scale = 1e-300;
         for (int b = 0; b < 10; ++b) for (int k = 0; k < 9; ++k) for (int e = 0; e < NELEM; ++e)
             scale = std::max(scale, std::abs(H.h[b][k][e]));

@@ -1,31 +1,31 @@
-"""Merge the 6 generated block functions of the (pp|ps) Hessian into one C++ function.
+"""Merge the 6 independent Hessian blocks of a quartet into one C++ function.
 
-usage: build_merged.py SRC_DIR OUT.cpp
+usage: build_merged.py QUARTET SRC_DIR OUT.cpp
 
-Each block call becomes a copy of the generated body:
+Each block (see quartets.py, `copies`) becomes a copy of the body of the generated function it calls:
 - parameters are replaced by the actual (possibly permuted) inputs,
 - local variables get a per-copy suffix,
-- frozen variables (p, q, xP, xAB, ...) get a per-*argument-order* suffix and are defined once per
-  argument order, so copies called with the same center order share them,
-- outputs go to separate arrays <copy><component> (raw, before the derived index remaps).
+- frozen variables (p, q, xP, xAB, ...) are matched numerically against those of the ABCD order: an equal
+  one becomes the shared ABCD variable (e.g. p of a CDAB copy is q), an opposite one an ordinary local
+  -xAB, which hessopt canonicalizes,
+- outputs go to separate arrays <copy><component> (raw, before the element remaps).
 """
+import math
+import random
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import benchmark  # noqa: E402
+from quartets import QUARTETS  # noqa: E402
 
-src_dir, out = Path(sys.argv[1]), Path(sys.argv[2])
 FROZEN = set(benchmark.DEFAULT_FROZEN)
 PARAMS = ["ae", "xA", "yA", "zA", "be", "xB", "yB", "zB", "ce", "xC", "yC", "zC", "de", "xD", "yD", "zD"]
-CENTER = {"A": ["ae", "xA", "yA", "zA"], "B": ["be", "xB", "yB", "zB"],
-          "C": ["ce", "xC", "yC", "zC"], "D": ["de", "xD", "yD", "zD"]}
+CENTER = {c: PARAMS[4 * i:4 * i + 4] for i, c in enumerate("ABCD")}
 COMPONENTS = ["xx", "xy", "xz", "yx", "yy", "yz", "zx", "zy", "zz"]
-
-# copy name, generated file, center order the function is called with
-COPIES = [("AA", "d2_ee_ppps_AA", "ABCD"), ("AB", "d2_ee_ppps_AB", "ABCD"), ("AC", "d2_ee_ppps_AC", "ABCD"),
-          ("BB", "d2_ee_ppps_AA", "BACD"), ("BC", "d2_ee_ppps_AC", "BACD"), ("CC", "d2_ee_pspp_AA", "CDAB")]
+DEFINITION = re.compile(r"(?:const\s+)?double\s+(\w+)\s*=\s*(.+)$")
 
 
 def body_statements(path):
@@ -37,46 +37,58 @@ def body_statements(path):
     return [" ".join(s.split()) for s in body.split(";") if s.strip()]
 
 
-# Frozen variables are symmetric functions of the centers: swapping A<->B leaves p, q, P, Q unchanged,
-# and the bra<->ket swap (CDAB) exchanges p<->q and P<->Q. Map every frozen variable to the equal one of
-# the ABCD order, so all copies share the same atoms.
-SWAP_BRA_KET = {"p": "q", "q": "p", "xP": "xQ", "yP": "yQ", "zP": "zQ", "xQ": "xP", "yQ": "yP", "zQ": "zP"}
+def merge(quartet, src_dir):
+    rng = random.Random(1)
+    point = {p: rng.uniform(0.5, 2.0) for p in PARAMS}
+    abcd_values, lines = {}, []
+    copies = QUARTETS[quartet]["copies"]
+    assert copies[0][2] == "ABCD"
+    for copy, fname, order in copies:
+        statements = body_statements(src_dir / f"d2_ee_{fname}.ey.cpp")
+        mapping = dict(zip(PARAMS, [v for center in order for v in CENTER[center]]))
+        mapping.update({m: f"{m}_{copy}" for s in statements for m in re.findall(r"double\s+(\w+)\s*=", s)})
+        mapping.update({"d2ee" + comp: copy + comp for comp in COMPONENTS})
+
+        def rename(s):
+            return re.sub(r"\b\w+\b", lambda m: mapping.get(m[0], m[0]), s)
+
+        env = dict(point)
+        # (no comment lines here: the hessopt parser expects every body line to be a statement)
+        for statement in statements:
+            target = DEFINITION.match(statement)
+            if not (target and target[1] in FROZEN):
+                lines.append("    " + rename(statement) + ";")
+                continue
+            var, expr = target[1], rename(target[2])
+            value = eval(expr.replace("std::", "math."), {"math": math}, env)
+            if order == "ABCD":
+                mapping[var] = var
+                env[var] = value
+                if var not in abcd_values:
+                    abcd_values[var] = value
+                    lines.append(f"    const double {var} = {expr};")
+                else:
+                    assert math.isclose(abcd_values[var], value), var
+                continue
+            match = [(n, s) for n, v in abcd_values.items() for s in (1, -1) if math.isclose(s * v, value)]
+            assert match, f"{copy}: no ABCD frozen variable equals {var} of order {order}"
+            name, sign = match[0]
+            if sign == 1:
+                mapping[var] = name
+            else:
+                lines.append(f"    const double {mapping[var]} = -{name};")
+            env[mapping[var]] = value
+    return lines
 
 
-def canonical_frozen(name, order):
-    if order in ("ABCD", "BACD"):
-        if name in ("xAB", "yAB", "zAB", "xCD", "yCD", "zCD") and order != "ABCD":
-            raise ValueError("antisymmetric frozen variable under A<->B: not handled")
-        return name
-    if order == "CDAB":
-        if name not in SWAP_BRA_KET:
-            raise ValueError(f"no bra/ket mapping for {name}")
-        return SWAP_BRA_KET[name]
-    raise ValueError(order)
+def main():
+    quartet, src_dir, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+    lines = merge(quartet, src_dir)
+    args = [f"    const double {p}" for p in PARAMS] + ["    const double* const bs"]
+    args += [f"    double* const {copy}{comp}" for copy, _, _ in QUARTETS[quartet]["copies"] for comp in COMPONENTS]
+    out.write_text("#include <cmath>\nnamespace {\n    const double Pi = M_PI;\n}\n"
+                   f"void merged_{quartet}_hessian(\n" + ",\n".join(args) + ")\n{\n" + "\n".join(lines) + "\n}\n")
 
 
-lines, defined_frozen = [], set()
-for copy, fname, order in COPIES:
-    actual = [v for center in order for v in CENTER[center]]
-    mapping = dict(zip(PARAMS, actual))
-    statements = body_statements(src_dir / f"{fname}.ey.cpp")
-    locals_ = {m for s in statements for m in re.findall(r"double\s+(\w+)\s*=", s)}
-    for name in locals_:
-        mapping[name] = f"{canonical_frozen(name, order)}_ABCD" if name in FROZEN else f"{name}_{copy}"
-    for comp in COMPONENTS:
-        mapping["d2ee" + comp] = copy + comp
-    # (no comment lines here: the hessopt parser expects every body line to be a statement)
-    for statement in statements:
-        target = re.match(r"(?:const\s+)?double\s+(\w+)\s*=", statement)
-        if target and target[1] in FROZEN:
-            key = f"{canonical_frozen(target[1], order)}_ABCD"
-            if key in defined_frozen:
-                continue  # already defined by an earlier copy with the same center order
-            defined_frozen.add(key)
-        lines.append("    " + re.sub(r"\b\w+\b", lambda m: mapping.get(m[0], m[0]), statement) + ";")
-
-args = [f"    const double {p}" for p in PARAMS] + ["    const double* const bs"]
-args += [f"    double* const {copy}{comp}" for copy, _, _ in COPIES for comp in COMPONENTS]
-out.write_text("#include <cmath>\nnamespace {\n    const double Pi = M_PI;\n}\n"
-               "void merged_ppps_hessian(\n" + ",\n".join(args) + ")\n{\n" + "\n".join(lines) + "\n}\n")
-print("frozen variables:", sorted(defined_frozen))
+if __name__ == "__main__":
+    main()

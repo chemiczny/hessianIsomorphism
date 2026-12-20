@@ -93,7 +93,8 @@ scales ~cubically.
 (verified on all 78 components): best hessopt (6 blocks as one graph, DFS statement order, `-O3`) is on par
 with libint (11.5 vs 11.3 µs; 13.1 µs in the default order). For (pp|pp) (`run.sh pppp`, `quartets.py`) libint is
 1.7× faster than the best hessopt (19.6 vs 32.9 µs); one graph no longer helps there and takes 7–8 min / 6–7.5 GB
-to compile at -O2/-O3.
+to compile at -O2/-O3. For (pp|ss) (`run.sh ppss`) hessopt is 1.7× faster than libint (3.08 vs 5.1 µs), 2.1× with
+`reciprocal_keys` (2.48 µs).
 `benchmarks/libint_gradient/` does the same for the full ERI gradient of a primitive (pp|ps) and (pp|pp) quartet
 (niedoida's d1 code split as built, glued, hessopt; all agree with libint): for (pp|ps) hessopt is 1.85× faster
 than libint, but only because of libint's fixed per-call cost; for (pp|pp) libint is 1.5× faster than the best
@@ -171,6 +172,13 @@ tokenize with `shlex` and a manual bracket stack. Unary minus is the usual sourc
 - `GraphParser.max_expanded_power` (class attribute, default 2): `std::pow(x, n)` with an integer literal
   2 ≤ n ≤ this value is parsed as the product `x*...*x`, so squares join the canonical forms
   (`(xA-xB)^2` == `(xB-xA)^2`). Set it to 0 to keep `pow` an opaque atom (`benchmark.py --max-expanded-power`).
+- `GraphParser.reciprocal_keys` (class attribute, default `False`, experimental, fingerprint keys only): `1/x`
+  gets the key `inverse(key(x)) mod P` instead of a fresh atom, so forms become rational functions:
+  `1/(p*p)` == `(1/p)*(1/p)`, `1/(2p)` == `(1/2)*(1/p)`, `(a*b)/b` == `a`; `std::pow(x, -n)` (integer literal
+  n ≤ `max_expanded_power`) is parsed as `(1/x)^n`. Without it every distinct denominator (`1/p`, `1/(p*p)`,
+  `1/(2p)`, `pow(2p, -1)`, `1/(p(p+q))`, …) is an unrelated atom. It cuts the operation count by 21–32% on d2
+  inputs (merged (pp|ss): 11 254 → 8 055) and ~2% on d1. Not the default yet, so the golden files are unchanged;
+  `test_numerical.py` checks it on every input.
 - `GraphParser.emit_order` (class attribute, read at write time, default `"topological"`): statement order of
   `write_function_from_graph` (`emission_order()`). `"dfs"` emits each output right after the inputs it still
   needs: same statements, fewer live values; 4–12% faster at `-O2`/`-O3`, 20–25% slower at `-O0`

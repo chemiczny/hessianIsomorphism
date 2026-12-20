@@ -137,3 +137,41 @@ def test_square_is_a_polynomial(parser, left, right):
 def test_power_expansion_can_be_disabled(parser):
     parser.max_expanded_power = 0
     assert insert(parser, "std::pow(a - b, 2)") != insert(parser, "std::pow(b - a, 2)")
+
+
+@pytest.fixture
+def reciprocal_parser(monkeypatch):
+    """Fingerprint keys with GraphParser.reciprocal_keys: 1/x is keyed by the inverse of key(x) mod P."""
+    monkeypatch.setattr(GraphParser, "reciprocal_keys", True)
+    parser = make_parser(monkeypatch, "fingerprint")
+    parser.strong_division_reduction = True  # a / b -> a * (1 / b), as in the second pass of CppParser.parse
+    return parser
+
+
+@pytest.mark.parametrize("left, right", [
+    ("1 / ( b * b )", "( 1 / b ) * ( 1 / b )"),
+    ("std::pow(b, -1)", "1 / b"),
+    ("std::pow(a + b, -2)", "1 / ( ( a + b ) * ( a + b ) )"),
+    ("1 / ( 2 * b )", "( 1 / b ) / 2"),
+    ("a / ( b * c )", "( a / b ) / c"),
+    ("1 / ( b * ( b + c ) )", "( 1 / b ) * ( 1 / ( b + c ) )"),
+    ("( a * b ) / b", "a"),
+])
+def test_reciprocal_keys_merge_equal_rational_functions(reciprocal_parser, left, right):
+    assert insert(reciprocal_parser, left) == insert(reciprocal_parser, right)
+
+
+@pytest.mark.parametrize("left, right", [
+    ("1 / b", "1 / c"),
+    ("1 / ( b + c )", "1 / b + 1 / c"),
+    ("1 / ( 2 * b )", "2 / b"),
+])
+def test_reciprocal_keys_keep_different_rational_functions_apart(reciprocal_parser, left, right):
+    assert key(reciprocal_parser, left) != key(reciprocal_parser, right)
+
+
+def test_reciprocal_key_value(reciprocal_parser):
+    node = insert(reciprocal_parser, "1 / ( a + b )")
+    a, b = (atom_fingerprint(reciprocal_parser.subform_factory.node_to_subform_id[x]) for x in "ab")
+    expected = pow(a + b, FINGERPRINT_MODULUS - 2, FINGERPRINT_MODULUS)
+    assert reciprocal_parser.graph.nodes[node]["canonical_key"] == expected

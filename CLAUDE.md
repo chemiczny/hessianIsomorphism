@@ -185,6 +185,8 @@ tokenize with `shlex` and a manual bracket stack. Unary minus is the usual sourc
   `1/(2p)`, `pow(2p, -1)`, `1/(p(p+q))`, …) is an unrelated atom. It cuts the operation count by 21–32% on d2
   inputs (merged (pp|ss): 11 254 → 8 055; (pp|pp) blocks: −41%) and ~2% on d1. Not the default yet, so the golden files are unchanged;
   `test_numerical.py` checks it on every input.
+- A decimal literal (`0.5`, `2.`) is an opaque atom, unrelated to the integers: `2 * 0.5` is not 1. In code written for
+  hessopt use `1 / (2 * p)`, not `0.5 * (1/p)`: that alone hid 147 duplicate outputs in `benchmarks/ppss_generator`.
 - `CppParser.resubstitution` (class attribute, default `False`, experimental, needs numpy:
   extra `[resub]`): after the standard procedure `GraphOptimizer.resubstitute()` (`resubstitution.py`) redefines a
   node as `A + B`, `A - B` or `A * B` of two existing nodes when that is cheaper than the operations used only by

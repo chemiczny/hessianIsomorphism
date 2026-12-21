@@ -934,6 +934,14 @@ class GraphParser:
                     order.append(node)
         return order
 
+    def is_integer_expression(self, node):
+        """Would C++ give the expression written for the node an integer type (and so truncate a division)?"""
+        data = self.graph.nodes[node]
+        if data["kind"] == "integer":
+            return True
+        return data.get("operator") in ("+", "-", "*") and all(
+            self.is_integer_expression(pred) for pred in self.graph.predecessors(node))
+
     def write_function_from_graph(self, function_name, file):
         cycles = list(nx.simple_cycles(self.graph))
 
@@ -1006,6 +1014,8 @@ class GraphParser:
                     input_str = " , ".join(input_list)
                     command = operator + "(" + input_str + ")"
                 elif fix_type == "infix":
+                    if operator == "/" and all(self.is_integer_expression(n) for n in self.graph.predecessors(node)):
+                        input_list[0] = "1.0*" + input_list[0] if input_list[0] != "1" else "1.0"
                     command = operator.join(input_list)
                 elif fix_type == "postfix":
                     command = input_list[0] + operator

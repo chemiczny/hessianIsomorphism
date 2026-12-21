@@ -73,3 +73,38 @@ def test_division_by_integers_is_not_truncated(reciprocal_keys, tmp_path, monkey
     result = compile_and_compare(source, parser.function, tmp_path)
     assert result["compared"] > 0
     assert result["failures"] == 0, result
+
+
+DECIMAL_LITERALS = """#include <cmath>
+void decimal_literals(
+    const double ae,
+    const double be,
+    double* const out)
+{
+    const double C1 = 0.5 * ae + 2.25 * be;
+    const double C2 = ( 2. * ae + 9. * be ) / 4.0;
+    const double C3 = 3. / 2. * be - 0.1875 * ae;
+    const double C4 = std::pow(2. * ae, -1.5) + std::pow(be, 2.);
+    out[0] += C1 * C2;
+    out[1] += C1 / ( 2. * C2 ) + C3;
+    out[2] += C4 * std::sqrt( 0.75 ) * ( 1. / 3. );
+    out[3] += 0.5 * ( C2 + C1 ) * be;
+    out[4] += ( 0.5 * ae ) * 2. / 3.0;
+}
+"""
+
+
+@pytest.mark.parametrize("canonical_keys, reciprocal_keys, resubstitution", [
+    ("expanded", False, False), ("fingerprint", False, False), ("fingerprint", True, False),
+    ("fingerprint", True, True)])
+def test_decimal_literals_are_exact_numbers(canonical_keys, reciprocal_keys, resubstitution, tmp_path, monkeypatch):
+    monkeypatch.setattr(GraphParser, "canonical_keys", canonical_keys)
+    monkeypatch.setattr(GraphParser, "reciprocal_keys", reciprocal_keys)
+    monkeypatch.setattr(CppParser, "resubstitution", resubstitution)
+    source = tmp_path / "decimal_literals.cpp"
+    source.write_text(DECIMAL_LITERALS)
+    parser = CppParser(str(source))
+    parser.parse()
+    result = compile_and_compare(source, parser.function, tmp_path)
+    assert result["compared"] > 0
+    assert result["failures"] == 0, result

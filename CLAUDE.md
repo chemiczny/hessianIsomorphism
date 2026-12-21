@@ -85,7 +85,8 @@ Driver scripts in `scripts/`:
 optimized, under several compiler-flag scenarios. See `benchmarks/README.md` for usage, the rationale
 for the scenarios (how niedoida compiles each kit) and recorded results. In short: d2 Hessians are
 ~3× faster in niedoida's real build (`#pragma GCC optimize("O0")`); the small d1 gradients
-(`-O3 -ffast-math`) gain nothing.
+(`-O3 -ffast-math`) gain nothing with the default settings, but 1.2–2× with `reciprocal_keys` + resubstitution + DFS
+order (`benchmarks/README.md`, "Exact number literals").
 `benchmarks/compare_sympy.py` compares against `sympy.cse` (extra `[compare]`). on large d2 files hessopt is
 1.3–1.5× faster than the `sympy.cse` output (small files: sympy wins at -O0, tie otherwise); `benchmarks/compare_form.py` compares against FORM `#optimize` (binary passed with
 `--form`): hessopt wins on medium/large functions; FORM expands everything and its O2–O4 greedy step
@@ -185,8 +186,10 @@ tokenize with `shlex` and a manual bracket stack. Unary minus is the usual sourc
   `1/(2p)`, `pow(2p, -1)`, `1/(p(p+q))`, …) is an unrelated atom. It cuts the operation count by 21–32% on d2
   inputs (merged (pp|ss): 11 254 → 8 055; (pp|pp) blocks: −41%) and ~2% on d1. Not the default yet, so the golden files are unchanged;
   `test_numerical.py` checks it on every input.
-- A decimal literal (`0.5`, `2.`) is an opaque atom, unrelated to the integers: `2 * 0.5` is not 1. In code written for
-  hessopt use `1 / (2 * p)`, not `0.5 * (1/p)`: that alone hid 147 duplicate outputs in `benchmarks/ppss_generator`.
+- Number literals are exact: `2.` and `2.0` are parsed as the integer `2`, and other decimals (`0.5`, `2.25`) stay in the
+  code as written but get their exact rational value as form (`create_input_form`), so `0.5*a + 0.5*a` == `a`. With
+  `reciprocal_keys` they also match quotients (`0.5` == `1/2`). In the expanded algebra coefficients can then be
+  `Fraction`s, which the experimental passes based on `math.gcd` do not support.
 - `CppParser.resubstitution` (class attribute, default `False`, experimental, needs numpy:
   extra `[resub]`): after the standard procedure `GraphOptimizer.resubstitute()` (`resubstitution.py`) redefines a
   node as `A + B`, `A - B` or `A * B` of two existing nodes when that is cheaper than the operations used only by

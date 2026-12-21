@@ -61,7 +61,7 @@ std::size_t Bi )
     double C151 = ae*C142;
     double C163 = - (  (  (  (  ( C103*C103 ) + ( C106*C106 )  ) + ( C107*C107 )  ) *C104 ) *cnst0 ) ;
     double C169 = std::exp(C163);
-    double C669 = C169* ( 2.*Pi ) ;
+    double C669 = C169* ( 2*Pi ) ;
     double C170 = C169* ( 4*Pi ) ;
     double C670 = C102*C669;
     double C694 = C105*C669;

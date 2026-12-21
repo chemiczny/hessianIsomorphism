@@ -48,6 +48,14 @@ def key(parser, expression):
     ("a - - b", "a + b"),
     ("( a + b ) * c", "c * a + b * c"),
     ("2 * a * b", "a * b + b * a"),
+    ("2. * a", "a + a"),
+    ("2.0 * a", "2 * a"),
+    ("0.5 * a + 0.5 * a", "a"),
+    ("0.25 * a + 0.75 * a", "a * 1"),
+    ("2.25 * a", "0.75 * a * 3"),
+    ("0.50 * a", "a * 0.5"),
+    ("0.5625 * a - 0.0625 * a", "0.5 * a"),
+    ("std::pow(a, 2.)", "a * a"),
 ])
 def test_equal_polynomials_share_a_node(parser, left, right):
     assert insert(parser, left) == insert(parser, right)

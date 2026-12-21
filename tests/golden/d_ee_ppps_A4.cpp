@@ -78,7 +78,7 @@ double* const gz )
     double kcd = std::exp(cnst38);
     double C3605 = kcd* ( kab*C2224 ) ;
     double C3627 = kcd* ( kab*C3580 ) ;
-    double cnst39 = 2.* (  ( C3584*kab ) *kcd ) ;
+    double cnst39 = 2* (  ( C3584*kab ) *kcd ) ;
     double C3659 = C3592*C3627;
     double C3657 = C3590*C3627;
     double C3654 = C3581*C3627;

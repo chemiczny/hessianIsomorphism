@@ -15,7 +15,7 @@ from .canonical import CanonicalSubformFactory
 from .canonical import FORM_ALGEBRAS
 
 from .variable import Variable
-from .parsing_utilities import isfloat, isint
+from .parsing_utilities import exact_literal, isfloat, isint
 
 """
 name - nazwa funkcji zczytana z pliku
@@ -423,6 +423,11 @@ class GraphParser:
 
             token_index += 1
             fixed_expr_list.append(token)
+        # 2. and 2.0 are the integer 2
+        for i, token in enumerate(fixed_expr_list):
+            value = exact_literal(token)
+            if value is not None and value.denominator == 1:
+                fixed_expr_list[i] = str(value)
 #        print(fixed_expr_list)
         return self.parse_expression(fixed_expr_list)
 
@@ -459,6 +464,19 @@ class GraphParser:
         new_key = new_form.generate_key()
         self.graph.nodes[node]["canonical_key"] = new_key
         self.key_to_unique_operator_nodes[new_key] = node
+
+    def create_input_form(self, node):
+        """Form of a node of kind "input": the exact value of a decimal literal (0.5 is 1/2), a new atom otherwise."""
+        value = exact_literal(str(self.graph.nodes[node]["variable"]))
+        if value is None:
+            self.create_prime_form(node)
+            return
+
+        new_form = self.forms.rational(value)
+        new_key = new_form.generate_key()
+        self.graph.nodes[node]["form"] = new_form
+        self.graph.nodes[node]["canonical_key"] = new_key
+        self.key_to_unique_operator_nodes.setdefault(new_key, node)
 
     def create_integer_form(self, node, value):
         new_form = self.forms.integer(value)
@@ -808,7 +826,7 @@ class GraphParser:
                 current_node = token
                 if token not in self.graph.nodes:
                     self.graph.add_node(token, variable=token, kind="input", level=0)
-                    self.create_prime_form(token)
+                    self.create_input_form(token)
             else:
                 print("Unknown token! " + token + " in " + str(expr_split))
                 raise Exception("Unknown token! " + token + " in " + str(expr_split))
@@ -1124,7 +1142,7 @@ class GraphParser:
             if kind == "input":
                 new_node = node
                 self.graph.add_node(new_node, variable=old_graph.nodes[node]["variable"], kind="input", level=0)
-                self.create_prime_form(new_node)
+                self.create_input_form(new_node)
                 self.key_to_unique_operator_nodes[old_graph.nodes[node]["form"].generate_key()] = new_node
 
                 if "origin" in old_graph.nodes[node]:
@@ -1137,7 +1155,8 @@ class GraphParser:
                     variable=old_graph.nodes[node]["variable"],
                     kind="integer",
                     level=0,
-                    form=old_graph.nodes[node]["form"])
+                    form=old_graph.nodes[node]["form"],
+                    canonical_key=old_graph.nodes[node]["form"].generate_key())
                 self.key_to_unique_operator_nodes[old_graph.nodes[node]["form"].generate_key()] = new_node
                 if "origin" in old_graph.nodes[node]:
                     self.graph.nodes[new_node]["origin"] = old_graph.nodes[node]["origin"]
@@ -1164,6 +1183,12 @@ class GraphParser:
                     successors_no = len(list(self.graph.successors(pred)))
                     if successors_no == node_to_expected_successors_no[pred] and "form" in self.graph.nodes[pred] and delete_unnecessary_forms:
                         del self.graph.nodes[pred]["form"]
+
+                if (self.graph.nodes[new_node]["kind"] in ("input", "integer")
+                        and old_graph.nodes[node]["kind"] == "middle"):
+                    # the node turned out to equal an input or a literal, e.g. (a * b) / b: use that one unchanged
+                    old_graph.nodes[node]["variable"] = new_node
+                    continue
 
                 self.graph.nodes[new_node]["variable"] = old_graph.nodes[node]["variable"]
 
@@ -1285,7 +1310,7 @@ class GraphParser:
 
                 elif new_node not in self.graph.nodes and float_node:
                     self.graph.add_node(variable, variable=variable, kind="input", level=0)
-                    self.create_prime_form(variable)
+                    self.create_input_form(variable)
 
                 if variable in self.graph.nodes:
                     if "origin" in self.graph.nodes[new_node]:

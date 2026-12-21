@@ -191,3 +191,24 @@ What this shows:
   `-O0`: 0.19 µs vs hessopt 0.49 µs.
 - Not tried: a setup that keeps every intermediate variable as a symbol (no expansion), which might
   suit FORM better. This is "FORM used reasonably", not "FORM tuned by an expert".
+
+## Exact number literals (2026-12-21)
+
+hessopt used to treat every decimal literal (`2.`, `0.5`, `2.25`) as an unknown atom. Now `2.` is the integer 2 and
+the others have their exact rational value, so more equal expressions are found. Single functions of niedoida's d1 code
+(one center, stages glued), `reciprocal_keys` + resubstitution, DFS order, `-O3 -ffast-math`, µs per call (best of two
+runs, all variants in one session, 0 mismatches at 1024 points):
+
+| Function | Operations: original | before | now | µs: original | before | now |
+|---|---|---|---|---|---|---|
+| `d_ee_ppps_A4` | 1814 | 1554 | 1331 | 0.476 | 0.309 | 0.264 |
+| `d_ee_pppp_A4` | 5569 | 4986 | 4002 | 1.156 | 1.050 | 0.860 |
+| `d_ee_dsss_A4` | 543 | 453 | 429 | 0.128 | 0.078 | 0.077 |
+| `d_ee_dpps_A4` | 3848 | 3279 | 2885 | 1.075 | 0.677 | 0.613 |
+| `d_ee_ddss_A4` | 3042 | 2542 | 2227 | 0.908 | 0.490 | 0.446 |
+| `d_kinetic15` | 8431 | 6331 | 5096 | 1.205 | 1.127 | 0.980 |
+
+- "Original" is the glued function, not niedoida's split build. The Boys function is not included.
+- With the default settings the d1 two-electron operation counts do not change.
+- The automateusz Hessians tried (`dsss_AA`, `ppss_AC`, `ddss_AB`) do not change either.
+- Reproduce with `benchmark.py --reciprocal-keys --resubstitution --emit-order dfs FILE`.

@@ -211,6 +211,34 @@ copies (`quartets.copy_transposed`). Every variant passed the verification (460 
   2.90 → 2.71, one graph `-O0` 3.13 → 2.84, one graph DFS `-O2` 2.60 → 2.38, one graph DFS `-O3` 2.25 → **2.19**
   (2.9× faster than libint).
 
+### Resubstitution (2026-12-21)
+
+`CppParser.resubstitution` (see CLAUDE.md) on top of `reciprocal_keys`: `run.sh` with
+`GENERATE_ARGS="--reciprocal-keys --resubstitution"`. µs per quartet, median of 3 back-to-back runs, all variants
+timed in one session (the last `(pp|pp)` row in a second run right after it, libint 20.7 there):
+
+| Quartet | Variant | `reciprocal_keys` | + resubstitution | libint |
+|---|---|---|---|---|
+| `(pp\|ss)` | merged, DFS, `-O3` | 2.47 | **2.31** | 5.23 |
+| | merged, `-O0` | 3.36 | 3.10 | |
+| | 6 blocks, DFS, `-O3` | 2.99 | 2.73 | |
+| `(ds\|ss)` | merged, DFS, `-O3` | 2.30 | **2.12** | 6.80 |
+| | merged, `-O0` | 2.98 | 2.75 | |
+| | 6 blocks, DFS, `-O3` | 2.89 | 2.48 | |
+| `(pp\|ps)` | merged, DFS, `-O3` | 7.94 | **6.73** | 11.72 |
+| | merged, `-O0` | 10.17 | 9.14 | |
+| | 6 blocks, DFS, `-O3` | 8.26 | 7.07 | |
+| `(pp\|pp)` | 6 blocks, `-O0` | 32.9 | 31.0 | 21.2 |
+| | 6 blocks, DFS, `-O3` | 24.7 | **21.6** | 20.7 |
+
+- Operations of the merged function: `(pp|ss)` −12%, `(ds|ss)` −15%, `(pp|ps)` −17%, `(pp|pp)` −14%. The run time
+  follows with −6 to −15%.
+- `(pp|ps)` is now 1.7× faster than libint, `(pp|pp)` is 4% slower.
+- Agreement with libint is unchanged: no mismatches for `(pp|ss)` and `(ds|ss)`, the same 2 for `(pp|ps)`, and
+  24–25 for `(pp|pp)` with and without the pass (max relative difference 5e-7).
+- The pair search is quadratic in the graph size: ~3 s per pass for merged `(pp|ss)`, 7 min to generate merged
+  `(pp|pp)` (other jobs running).
+
 ### Statement order (DFS)
 
 Both orders contain exactly the same statements (same expressions, same operation count); only the line

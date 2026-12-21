@@ -20,6 +20,7 @@ hessopt/            the library (package)
   graph_parser.py     GraphParser: C++ -> DAG, canonical keys, rebuild_graph, code generation, merging
   graph_optimizer.py  GraphOptimizer(GraphParser, GraphAnalyser): optimization passes
   graph_analyser.py   statistics/histograms (matplotlib imported lazily, optional)
+  resubstitution.py   Resubstitution: optional pass, nodes re-expressed by pairs of existing nodes
   canonical.py        CanonicalForm + arithmetic, prime factory (data/primes.pickle)
   node_optimizer.py, form_manipulation.py, potential_forms.py   polynomial factoring helpers
 scripts/            hard-coded driver scripts (no CLI; edit paths inside, run from the repo root)
@@ -181,6 +182,13 @@ tokenize with `shlex` and a manual bracket stack. Unary minus is the usual sourc
   `1/(2p)`, `pow(2p, -1)`, `1/(p(p+q))`, …) is an unrelated atom. It cuts the operation count by 21–32% on d2
   inputs (merged (pp|ss): 11 254 → 8 055; (pp|pp) blocks: −41%) and ~2% on d1. Not the default yet, so the golden files are unchanged;
   `test_numerical.py` checks it on every input.
+- `CppParser.resubstitution` (class attribute, default `False`, experimental, needs numpy:
+  extra `[resub]`): after the standard procedure `GraphOptimizer.resubstitute()` (`resubstitution.py`) redefines a
+  node as `A + B`, `A - B` or `A * B` of two existing nodes when that is cheaper than the operations used only by
+  that node; these are then dead and removed. Pairs are found by value at a random point (numpy search mod a 31-bit
+  prime, confirmed mod 2^127−1). On top of `reciprocal_keys`: −12 to −17% operations and −6 to −15% run time on
+  merged d2 quartets, only ~3% operations on d1. Quadratic in the graph size (merged (pp|pp): ~7 min).
+  `benchmark.py --resubstitution`, `tests/test_resubstitution.py`, results in `benchmarks/libint/README.md`.
 - `GraphParser.emit_order` (class attribute, read at write time, default `"topological"`): statement order of
   `write_function_from_graph` (`emission_order()`). `"dfs"` emits each output right after the inputs it still
   needs: same statements, fewer live values; 4–12% faster at `-O2`/`-O3`, 20–25% slower at `-O0`

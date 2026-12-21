@@ -30,7 +30,7 @@ p, q = emit("ae + be"), emit("ce + de")
 ip, iq = emit(f"1 / {p}"), emit(f"1 / {q}")
 al, be_, ga = mul("ae", ip), mul("be", ip), mul("ce", iq)
 de_ = mul("de", iq)
-h = mul("0.5", ip)                                  # 1/(2p)
+h = emit(f"1 / (2 * {p})")   # not 0.5 * ip: hessopt does not know that 2 * 0.5 = 1 and misses equal outputs
 mbe = mul("-1", be_)
 R = [emit(f"{d}A - {d}B") for d in X]
 K = [emit(f"{d}C - {d}D") for d in X]

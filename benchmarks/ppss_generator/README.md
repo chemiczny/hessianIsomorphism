@@ -16,16 +16,18 @@ invariance in the benchmark. Only (pp|ss), one primitive quartet.
 ## Results
 
 µs per quartet, median of 3; all variants agree with libint (0 mismatches). Best statement order per flag set.
-Different sessions for the two tables.
+Different sessions for the two tables, and the
+four last Hessian rows were measured again after the `1/(2p)` change below. The gradient times are older: the row of
+the plain generator is from before the change, the two hessopt rows were not timed again.
 
 | Hessian | Operations | `-O0` | best of `-O2`/`-O3` |
 |---|---|---|---|
 | automateusz merged | 23 609 | | |
 | + hessopt (`reciprocal_keys`, resubstitution) | 7049 | 3.01 | 2.26 |
-| **this generator** | 3575 | 3.08 | 1.68 |
-| + hessopt | 3561 | 1.96 | 1.70 |
-| + hessopt with resubstitution | 3238 | 1.95 | 1.65 |
-| libint | | | 5.22 |
+| **this generator** | 3576 | 3.08 | 1.74 |
+| + hessopt | 3008 | 2.04 | 1.58 |
+| + hessopt with resubstitution | 2653 | 1.81 | 1.52 |
+| libint | | | 5.26 |
 
 | Gradient | Operations | `-O0` | `-O3` |
 |---|---|---|---|
@@ -33,12 +35,22 @@ Different sessions for the two tables.
 | niedoida, 3 calls as one function | 1588 | 0.84 | 0.47 |
 | + hessopt | 1274 | 0.48 | 0.34 |
 | + hessopt with resubstitution | 1177 | 0.47 | 0.35 |
-| **this generator** | 768 | 0.58 | 0.30 |
-| + hessopt | 767 | 0.38 | 0.30 |
-| + hessopt with resubstitution | 709 | 0.37 | 0.30 |
+| **this generator** | 769 | 0.58 | 0.30 |
+| + hessopt | 720 | | |
+| + hessopt with resubstitution | 655 | | |
 | libint | | | 0.90 |
 
 Our times include a fixed overhead (Boys function, copying, D blocks): 0.74 (Hessian), 0.13 (gradient).
+
+### `1/(2p)` instead of `0.5 * (1/p)`
+
+The first version of the generators wrote 1/(2p) as `0.5 * ip`. hessopt treats a decimal literal as an unknown atom, so
+it did not know that 2 · 0.5 = 1 and missed that only 258 of the 405 Hessian outputs are different. With `1 / (2 * p)`
+and `reciprocal_keys` it merges them. In one session, hessopt with resubstitution went from 3238 to 2653 operations and
+from 1.65 to 1.52 µs (`-O0`: 1.95 to 1.81), so hessopt now does help on top of this generator (1.74 → 1.52 µs); before
+it did not clearly. For the gradient: 709 → 655 operations.
+
+### Conclusions
 
 The input is the limit, not hessopt: for the Hessian automateusz has 6.6× the operations of this generator, and hessopt
 recovers it down to 2×. The gradient input is much better (2×), and most of the gain there comes from merging the

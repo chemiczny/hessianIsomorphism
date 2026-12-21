@@ -4,6 +4,10 @@ Roughly, for the Hessians: the graphs hessopt makes from automateusz code look l
 operations, and for (pp|ss), where a good generator exists, that is what it saves. The saving does **not** come from
 replacing nodes by combinations of nodes already in the graph. The good generator computes different intermediates.
 
+**Later the same day:** the good generator used here wrote 1/(2p) as `0.5 * (1/p)`, which hid equal outputs from hessopt.
+With `1 / (2 * p)` (see `benchmarks/ppss_generator/README.md`) its Hessian graph has 2527 operations instead of 3080
+(bound 35%), so the real saving for (pp|ss) is 62%, not 53%. The tables below were not redone.
+
 ## Method
 
 The *private cone* of a node is the node plus every operation used only through it. If the node could be computed

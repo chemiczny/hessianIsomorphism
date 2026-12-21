@@ -252,6 +252,8 @@ def benchmark_file(path, args):
     if args.max_expanded_power is not None:
         GraphParser.max_expanded_power = args.max_expanded_power
     GraphParser.emit_order = args.emit_order
+    GraphParser.reciprocal_keys = args.reciprocal_keys
+    CppParser.resubstitution = args.resubstitution
     GraphParser.canonical_keys = args.canonical_keys
 
     workdir = Path(args.workdir) / path.name.replace(".ey.cpp", "")
@@ -335,6 +337,8 @@ def main():
     parser.add_argument("--json", type=Path, help="also write raw results to this JSON file")
     parser.add_argument("--max-expanded-power", type=int,
                         help="override GraphParser.max_expanded_power (0 = keep std::pow as an atom)")
+    parser.add_argument("--reciprocal-keys", action="store_true", help="set GraphParser.reciprocal_keys")
+    parser.add_argument("--resubstitution", action="store_true", help="set CppParser.resubstitution")
     parser.add_argument("--emit-order", choices=["topological", "dfs"], default="topological",
                         help="statement order of the optimized function (GraphParser.emit_order)")
     parser.add_argument("--canonical-keys", choices=["fingerprint", "expanded"], default="fingerprint",

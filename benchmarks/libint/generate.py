@@ -94,7 +94,11 @@ def main():
     ap.add_argument("--automateusz", required=True, type=Path, help="clone of chemiczny/automateusz_gto_d2")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--max-expanded-power", type=int, help="override GraphParser.max_expanded_power")
+    ap.add_argument("--reciprocal-keys", action="store_true", help="set GraphParser.reciprocal_keys")
+    ap.add_argument("--resubstitution", action="store_true", help="set CppParser.resubstitution")
     args = ap.parse_args()
+    GraphParser.reciprocal_keys = args.reciprocal_keys
+    CppParser.resubstitution = args.resubstitution
     cfg = QUARTETS[args.quartet]
     if args.out is None:
         args.out = REPO_ROOT / "benchmarks" / "build" / "libint" / args.quartet

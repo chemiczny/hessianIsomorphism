@@ -1,3 +1,4 @@
 pytest>=8
 flake8>=7
 autopep8>=2
+numpy>=1.24  # CppParser.resubstitution

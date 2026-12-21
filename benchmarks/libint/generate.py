@@ -12,7 +12,7 @@ and into OUT/src:
             merged_hessopt.cpp: that function optimized by hessopt as one graph;
             merged_hessopt_dfs.cpp: the same graph, statements emitted in DFS order
 
-usage: generate.py --quartet ppss|ppps|pppp --automateusz PATH_TO_automateusz_gto_d2 [--out DIR]
+usage: generate.py --quartet ppss|ppps|pppp|dsss --automateusz PATH_TO_automateusz_gto_d2 [--out DIR]
                    [--max-expanded-power N]
 """
 import argparse

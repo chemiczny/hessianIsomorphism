@@ -1,7 +1,7 @@
 # Hessian benchmark against libint
 
 The full set of second derivatives (all 78 components over the 12 center coordinates) of the
-electron-repulsion integrals for one **primitive quartet**, `(pp|ss)`, `(pp|ps)` or `(pp|pp)`, is computed three ways:
+electron-repulsion integrals for one **primitive quartet**, `(pp|ss)`, `(pp|ps)`, `(pp|pp)` or `(ds|ss)`, is computed three ways:
 
 1. **automateusz** (as in niedoida's `gto_d2_kit`): the generated block functions `AA`, `AB`, `AC`
    plus the hand-written permutation blocks from
@@ -150,6 +150,17 @@ Operations (generated `AA`+`AB`+`AC`): `*` 56 456 → 39 185, `/` 6005 → 39, `
   5.7× faster at the same flags (before 3.9×). All variants passed the verification (the same 22–26 known
   precision differences as before). The merged function was not built.
 
+`(pp|pp)` with `reciprocal_keys` (2026-12-21): the full `run.sh pppp` table of that build (`MERGED_SETS=none`,
+single run; the back-to-back medians above are the fair comparison with the default):
+
+| Variant | `-O0 -ffast-math` (niedoida d2) | `-O2` | `-O3 -ffast-math` |
+|---|---|---|---|
+| automateusz, 10 blocks (as in niedoida) | 187.7 | 108.5 | 83.1 |
+| automateusz, 6 blocks + invariance | 113.0 | 66.3 | 51.1 |
+| hessopt, 6 blocks + invariance | **31.8** | 26.8 | 24.3 |
+| **hessopt DFS, 6 blocks + invariance** | 39.5 | **24.8** | **22.8** |
+| **libint 2.14.1** (prebuilt) | | **19.8 / 20.5** | |
+
 ### `(pp|ss)` (2026-12-20)
 
 Same method, 9 elements per component; single `run.sh ppss` run. Every variant passed the verification (829 440
@@ -173,6 +184,32 @@ values vs libint). The `CC` block calls `sspp_AA` with the centers in CDAB order
   median of 3 (µs): libint 5.17 / 5.16, one graph `-O0` 4.27 → 3.39, 6 blocks DFS `-O3` 3.74 → 3.04, one graph
   DFS `-O2` 3.39 → 2.73, one graph DFS `-O3` 3.01 → **2.48**, i.e. **2.1× faster than libint**. All variants
   again passed the verification against libint.
+
+### `(ds|ss)` (2026-12-21)
+
+The first quartet with a `d` shell. **automateusz emits `d` as 5 real solid harmonics** (xy, yz, z², xz, x²−y²,
+`yacas_scripts/cartesian_to_spherical.ys`; outputs indexed 0–4), while `s` and `p` stay cartesian. So libint
+gets a *pure* shell for l ≥ 2, the order is libint's standard pure order, and the normalization is the same
+`∏ N(α, l)` with `N = (2α/π)^{3/4} (4α)^{l/2} / sqrt((2l−1)!!)` (`check.cpp`: one constant ratio on all 450
+values). Only `dsss_AA` is generated with A as the d center; AB, AC and BC are computed by `sdss_AB`,
+`ssds_AC` and `sssd_AC` with the two centers swapped (BA, CA, CB), so the merged variant transposes those
+copies (`quartets.copy_transposed`). Every variant passed the verification (460 799 values vs libint).
+
+| Variant | `-O0 -ffast-math` (niedoida d2) | `-O2` | `-O3 -ffast-math` |
+|---|---|---|---|
+| automateusz, 10 blocks (as in niedoida) | 36.6 | 16.6 | 5.74 |
+| automateusz, 6 blocks + invariance | 19.4 | 10.3 | 3.75 |
+| hessopt, 6 blocks + invariance | 4.24 | 3.54 | 2.97 |
+| hessopt, 6 blocks as one graph | **3.33** | 2.82 | 2.47 |
+| **hessopt DFS, 6 blocks as one graph** | 4.01 | **2.60** | **2.40** |
+| **libint 2.14.1** (prebuilt) | | **6.6 / 7.0** | |
+
+- **hessopt is ~2.8× faster than libint**: with one d shell and three s shells libint's fixed per-call cost
+  dominates, as for `(pp|ps)` gradients. Merged function: 22 296 → 9548 operations.
+- **`reciprocal_keys` helps less here**: merged function 9548 → 8695 operations (−9%; −6% for the generated
+  functions). Back to back, median of 3 (µs): libint 6.41 / 6.38, 6 blocks `-O0` 4.02 → 3.57, 6 blocks DFS `-O3`
+  2.90 → 2.71, one graph `-O0` 3.13 → 2.84, one graph DFS `-O2` 2.60 → 2.38, one graph DFS `-O3` 2.25 → **2.19**
+  (2.9× faster than libint).
 
 ### Statement order (DFS)
 

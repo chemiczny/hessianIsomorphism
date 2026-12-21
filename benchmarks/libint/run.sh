@@ -18,7 +18,8 @@ PY=${PYTHON:-$REPO/.venv/bin/python}
 # memory at -O2/-O3 (see benchmarks/compile_scaling.md), e.g. MERGED_SETS=O0fm for pppp
 MERGED_SETS=${MERGED_SETS:-"O0fm O2 O3fm"}
 
-"$PY" "$HERE/generate.py" --quartet "$QUARTET" --automateusz "$AUTO" --out "$OUT"
+# extra generate.py options, e.g. GENERATE_ARGS="--reciprocal-keys --resubstitution"
+"$PY" "$HERE/generate.py" --quartet "$QUARTET" --automateusz "$AUTO" --out "$OUT" ${GENERATE_ARGS:-}
 
 INC="-I$LIBINT/include -I$LIBINT/include/eigen3 -I$HERE -I$OUT"
 LNK="-L$LIBINT/lib -Wl,-rpath,$LIBINT/lib -lint2"

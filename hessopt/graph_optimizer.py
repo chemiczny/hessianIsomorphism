@@ -16,6 +16,7 @@ from .node_optimizer import NodeOptimizer
 from .canonical import subtract_forms
 from collections import defaultdict
 from .form_manipulation import prime_factorization, generate_sub_key_to_atom_dist, cauchy_schwarz_test
+from .resubstitution import Resubstitution
 from .potential_forms import PotentialFormAdd, PotentialFormMult, merge_potential_form_add
 
 
@@ -1615,6 +1616,30 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
                     seeds.append(p)
 
         self.log("Deleted: " + str(deleted_atoms))
+
+    def resubstitute(self, max_passes=10):
+        """Redefine nodes as A + B, A - B or A * B of existing nodes while that saves operations
+        (resubstitution.py); return the number of operations saved. Needs numpy."""
+        self.log("Resubstitution: start")
+        search = Resubstitution(self.graph)
+        saved = 0
+        for _ in range(max_passes):
+            gain = search.run_pass()
+            saved += gain
+            if not gain:
+                break
+
+        removed = set(search.removed)
+        for key in [k for k, n in self.key_to_unique_operator_nodes.items() if n in removed]:
+            del self.key_to_unique_operator_nodes[key]
+
+        for node in nx.topological_sort(self.graph):
+            levels = [self.graph.nodes[p]["level"] for p in self.graph.predecessors(node)]
+            if levels:
+                self.graph.nodes[node]["level"] = max(levels) + 1
+
+        self.log("Resubstitution: saved " + str(saved) + " operations, " + str(dict(search.replaced)))
+        return saved
 
     def get_sub_nodes(self, node):
         sub_nodes = set([])

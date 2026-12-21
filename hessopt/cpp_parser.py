@@ -20,6 +20,10 @@ class CppParser:
     # expanded canonical forms, when this pass was too slow/memory-hungry on the biggest (dddd) files; with fingerprint
     # keys the largest file (dddd_AC) takes ~2 min and ~1.8 GB.
     division_reduction_node_limit = None
+    # After the standard procedure, redefine nodes as one operation on two existing nodes where that saves work
+    # (GraphOptimizer.resubstitute, resubstitution.py). Needs numpy (extra "resub"). Works best with
+    # GraphParser.reciprocal_keys.
+    resubstitution = False
 
     def __init__(self, cpp_file, variables_to_freeze=[], graph_pickle="test.pickle",
                  frequent_subgraph_pickle="frequent.pickle"):
@@ -75,6 +79,8 @@ class CppParser:
             new_function.find_dead_ends()
 #        new_function.rebuild_graph()
         # standard procedure ends
+        if self.resubstitution:
+            new_function.resubstitute()
 
 
 #        new_function.greedy_scheme_global()

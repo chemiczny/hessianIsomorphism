@@ -78,6 +78,7 @@ Driver scripts in `scripts/`:
 - `parse_kinetic_gradient.py`, `parse_overlap_gradient.py`, `parse_vne_gradient.py`: the same for d1 kits.
 - `merge_graph_prototype.py`, `merge_d1_ee.py`: experimental merging of two functions' graphs into one.
 - `profile_parsing.py` (cProfile → `parsing.profile`), `profile_parsing_memory.py` (tracemalloc).
+- `niedoida_gradients/`: glues, optimizes, splits and reinstalls niedoida's `d_ee` gradient kernels (README there).
 - `count_operations.py`, `analyse_asm.py`, `compare_overlap_gradient.py`, `compile_reference.sh`: analysis helpers.
 - `hessopt/cpp_parser.py` `__main__`: one file → `optimized_test.cpp` correctness test.
 

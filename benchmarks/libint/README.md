@@ -150,6 +150,17 @@ Operations (generated `AA`+`AB`+`AC`): `*` 56 456 → 39 185, `/` 6005 → 39, `
   5.7× faster at the same flags (before 3.9×). All variants passed the verification (the same 22–26 known
   precision differences as before). The merged function was not built.
 
+`(pp|pp)` with `reciprocal_keys` (2026-12-21): the full `run.sh pppp` table of that build (`MERGED_SETS=none`,
+single run; the back-to-back medians above are the fair comparison with the default):
+
+| Variant | `-O0 -ffast-math` (niedoida d2) | `-O2` | `-O3 -ffast-math` |
+|---|---|---|---|
+| automateusz, 10 blocks (as in niedoida) | 187.7 | 108.5 | 83.1 |
+| automateusz, 6 blocks + invariance | 113.0 | 66.3 | 51.1 |
+| hessopt, 6 blocks + invariance | **31.8** | 26.8 | 24.3 |
+| **hessopt DFS, 6 blocks + invariance** | 39.5 | **24.8** | **22.8** |
+| **libint 2.14.1** (prebuilt) | | **19.8 / 20.5** | |
+
 ### `(pp|ss)` (2026-12-20)
 
 Same method, 9 elements per component; single `run.sh ppss` run. Every variant passed the verification (829 440

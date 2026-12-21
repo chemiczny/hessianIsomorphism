@@ -103,6 +103,9 @@ hessopt is 2.8–2.9× faster than libint.
 than libint, but only because of libint's fixed per-call cost; for (pp|pp) libint is 1.5× faster than the best
 hessopt and 2.7× faster than niedoida as built. Per component, the McMurchie–Davidson Hessian code costs ~2×
 the d1 gradient code.
+`benchmarks/graph_potential/` estimates from the graph alone how much a better generator would save: automateusz + hessopt
+Hessians look ~2× too large (for (pp|ss) the real saving is 53%), but replacing nodes by 1–2 operations on existing nodes
+recovers only a few percent of it; the good generator uses different intermediates.
 `benchmarks/compile_scaling.md` (open problem): at -O2/-O3 g++ time and memory grow superlinearly with function
 size (ddsd 30k statements: 15 min, 8.5 GB; dpdd: out of memory); a naive split into functions compiles but runs 1.5–2× slower.
 The automateusz input is McMurchie–Davidson with naive symbolic derivatives (see that README).

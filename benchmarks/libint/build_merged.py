@@ -8,7 +8,8 @@ Each block (see quartets.py, `copies`) becomes a copy of the body of the generat
 - frozen variables (p, q, xP, xAB, ...) are matched numerically against those of the ABCD order: an equal
   one becomes the shared ABCD variable (e.g. p of a CDAB copy is q), an opposite one an ordinary local
   -xAB, which hessopt canonicalizes,
-- outputs go to separate arrays <copy><component> (raw, before the element remaps).
+- outputs go to separate arrays <copy><component> (raw, before the element remaps); a transposed copy
+  (quartets.copy_transposed) writes d2eexy into <copy>yx.
 """
 import math
 import random
@@ -19,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import benchmark  # noqa: E402
-from quartets import QUARTETS  # noqa: E402
+from quartets import QUARTETS, copy_transposed  # noqa: E402
 
 FROZEN = set(benchmark.DEFAULT_FROZEN)
 PARAMS = ["ae", "xA", "yA", "zA", "be", "xB", "yB", "zB", "ce", "xC", "yC", "zC", "de", "xD", "yD", "zD"]
@@ -47,7 +48,8 @@ def merge(quartet, src_dir):
         statements = body_statements(src_dir / f"d2_ee_{fname}.ey.cpp")
         mapping = dict(zip(PARAMS, [v for center in order for v in CENTER[center]]))
         mapping.update({m: f"{m}_{copy}" for s in statements for m in re.findall(r"double\s+(\w+)\s*=", s)})
-        mapping.update({"d2ee" + comp: copy + comp for comp in COMPONENTS})
+        transposed = copy_transposed(copy, fname, order)
+        mapping.update({"d2ee" + comp: copy + (comp[::-1] if transposed else comp) for comp in COMPONENTS})
 
         def rename(s):
             return re.sub(r"\b\w+\b", lambda m: mapping.get(m[0], m[0]), s)

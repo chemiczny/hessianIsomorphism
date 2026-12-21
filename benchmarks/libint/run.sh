@@ -3,7 +3,7 @@
 # Every variant is checked against libint (all 78 second-derivative components) before timing.
 #
 # usage: benchmarks/libint/run.sh QUARTET AUTOMATEUSZ_GTO_D2_DIR LIBINT_PREFIX [OUT_DIR]
-#   QUARTET                 ppss, ppps or pppp (see quartets.py)
+#   QUARTET                 ppss, ppps, pppp or dsss (see quartets.py)
 #   AUTOMATEUSZ_GTO_D2_DIR  clone of https://github.com/chemiczny/automateusz_gto_d2
 #   LIBINT_PREFIX           conda env with libint (full), libint-devel, libint-cxx-devel, eigen, boost-cpp
 set -euo pipefail

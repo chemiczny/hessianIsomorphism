@@ -61,14 +61,22 @@ struct LibintSetup {
 
 inline std::array<libint2::Shell, 4> shells(const Quartet& q) {
     using libint2::Shell;
-    return {Shell{{q.a}, {{SHELL_L[0], false, {1.0}}}, q.A}, Shell{{q.b}, {{SHELL_L[1], false, {1.0}}}, q.B},
-            Shell{{q.c}, {{SHELL_L[2], false, {1.0}}}, q.C}, Shell{{q.d}, {{SHELL_L[3], false, {1.0}}}, q.D}};
+    // automateusz emits s and p as cartesian, d as real solid harmonics: pure shells for l >= 2
+    auto pure = [](int l) { return l >= 2; };
+    return {Shell{{q.a}, {{SHELL_L[0], pure(SHELL_L[0]), {1.0}}}, q.A},
+            Shell{{q.b}, {{SHELL_L[1], pure(SHELL_L[1]), {1.0}}}, q.B},
+            Shell{{q.c}, {{SHELL_L[2], pure(SHELL_L[2]), {1.0}}}, q.C},
+            Shell{{q.d}, {{SHELL_L[3], pure(SHELL_L[3]), {1.0}}}, q.D}};
 }
 
-// libint's primitive normalization prod N(alpha, l), N = (2 alpha/pi)^{3/4} (4 alpha)^{l/2} ((2l-1)!! = 1 for l <= 1);
-// automateusz uses unnormalized primitives
+// libint's primitive normalization prod N(alpha, l), N = (2 alpha/pi)^{3/4} (4 alpha)^{l/2} / sqrt((2l-1)!!),
+// the same for every cartesian component of the shell (that of x^l); automateusz uses unnormalized primitives
 inline double primitive_norm(const Quartet& q) {
-    auto N = [](double a, int l) { return std::pow(2 * a / M_PI, 0.75) * std::pow(4 * a, l / 2.0); };
+    auto N = [](double a, int l) {
+        double df = 1;
+        for (int k = 2 * l - 1; k > 1; k -= 2) df *= k;
+        return std::pow(2 * a / M_PI, 0.75) * std::pow(4 * a, l / 2.0) / std::sqrt(df);
+    };
     return N(q.a, SHELL_L[0]) * N(q.b, SHELL_L[1]) * N(q.c, SHELL_L[2]) * N(q.d, SHELL_L[3]);
 }
 

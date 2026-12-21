@@ -95,7 +95,8 @@ with libint (11.5 vs 11.3 µs; 13.1 µs in the default order). For (pp|pp) (`run
 1.7× faster than the best hessopt (19.6 vs 32.9 µs); one graph no longer helps there and takes 7–8 min / 6–7.5 GB
 to compile at -O2/-O3. For (pp|ss) (`run.sh ppss`) hessopt is 1.7× faster than libint (3.08 vs 5.1 µs), 2.1× with
 `reciprocal_keys` (2.48 µs); with `reciprocal_keys` the (pp|pp) gap to libint shrinks from 1.7× to 1.13× (23.1 vs
-20.4 µs).
+20.4 µs). (ds|ss) (`run.sh dsss`): automateusz emits d shells as 5 real solid harmonics (libint pure shells);
+hessopt is 2.8–2.9× faster than libint.
 `benchmarks/libint_gradient/` does the same for the full ERI gradient of a primitive (pp|ps) and (pp|pp) quartet
 (niedoida's d1 code split as built, glued, hessopt; all agree with libint): for (pp|ps) hessopt is 1.85× faster
 than libint, but only because of libint's fixed per-call cost; for (pp|pp) libint is 1.5× faster than the best

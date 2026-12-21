@@ -7,6 +7,7 @@ Created on Fri Nov 29 11:01:07 2019
 """
 import pickle
 import hashlib
+from fractions import Fraction
 from pathlib import Path
 
 PRIMES_PICKLE = Path(__file__).resolve().parent / "data" / "primes.pickle"
@@ -140,7 +141,10 @@ class CanonicalForm:
 
     def generate_key(self):
         #        return hash(frozenset(self.subforms.items()))
-        return int(hashlib.md5(str(sorted(self.subforms.items())).encode()).hexdigest(), 16)
+        # Fractions come from decimal literals; a whole one must give the same key as the int
+        items = [(key, int(c) if isinstance(c, Fraction) and c.denominator == 1 else c)
+                 for key, c in self.subforms.items()]
+        return int(hashlib.md5(str(sorted(items)).encode()).hexdigest(), 16)
 #        return int(hashlib.md5(str(self.subforms.items()).encode()).hexdigest(), 16)
 #        return int(hashlib.md5(json.dumps( self.subforms ).encode()).hexdigest(), 16)
 #        keyList = []
@@ -182,6 +186,11 @@ def atom_fingerprint(atom_id):
     return 2 + int.from_bytes(digest, "little") % (FINGERPRINT_MODULUS - 2)
 
 
+def rational_residue(value, modulus):
+    """The Fraction `value` as an element of the integers mod the prime `modulus`."""
+    return value.numerator * pow(value.denominator, -1, modulus) % modulus
+
+
 class FingerprintForm:
     __slots__ = ("key", "integer_value")
 
@@ -208,6 +217,8 @@ class ExpandedAlgebra:
         form.subforms[1] = value
         return form
 
+    rational = integer
+
     @staticmethod
     def integer_value(form):
         return form.subforms[1]
@@ -228,6 +239,10 @@ class FingerprintAlgebra:
     @staticmethod
     def integer(value):
         return FingerprintForm(value % FINGERPRINT_MODULUS, value)
+
+    @staticmethod
+    def rational(value):
+        return FingerprintForm(rational_residue(value, FINGERPRINT_MODULUS))
 
     @staticmethod
     def integer_value(form):

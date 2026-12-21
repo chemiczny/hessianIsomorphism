@@ -15,7 +15,8 @@ from collections import Counter
 
 import networkx as nx
 
-from .canonical import FINGERPRINT_MODULUS
+from .canonical import FINGERPRINT_MODULUS, rational_residue
+from .parsing_utilities import exact_literal
 
 SMALL_PRIME = (1 << 31) - 1  # products of two residues fit in 64 bits
 FILTER_BITS = 24
@@ -37,6 +38,8 @@ def evaluate(graph, modulus, seed):
         operator = data.get("operator")
         if data["kind"] == "integer":
             values[node] = int(data["variable"]) % modulus
+        elif data["kind"] == "input" and exact_literal(str(data["variable"])) is not None:
+            values[node] = rational_residue(exact_literal(str(data["variable"])), modulus)
         elif data["kind"] == "input" or operator not in ARITHMETIC:
             values[node] = random.Random(f"{seed}/{node}").randrange(2, modulus)
         else:

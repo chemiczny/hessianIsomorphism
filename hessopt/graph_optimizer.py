@@ -1606,7 +1606,8 @@ class GraphOptimizer(GraphParser, GraphAnalyser):
             key = self.graph.nodes[node]["canonical_key"]
             self.graph.remove_node(node)
 
-            del self.key_to_unique_operator_nodes[key]
+            if self.key_to_unique_operator_nodes.get(key) == node:
+                del self.key_to_unique_operator_nodes[key]
 
             deleted_atoms += 1
 

@@ -108,6 +108,9 @@ the d1 gradient code.
 `benchmarks/graph_potential/` estimates from the graph alone how much a better generator would save: automateusz + hessopt
 Hessians look ~2× too large (for (pp|ss) the real saving is 53%), but replacing nodes by 1–2 operations on existing nodes
 recovers only a few percent of it; the good generator uses different intermediates.
+`benchmarks/greedy_extraction/` builds code bottom-up from the expanded (pp|ss) Hessian outputs: no output factors and
+the outputs are linearly independent; the best greedy extraction (parts of one variable group preferred) needs 4559
+operations, 3583 after hessopt, vs 3003 / ~2570 for the generator; other rules and construction orders do worse.
 `benchmarks/compile_scaling.md` (open problem): at -O2/-O3 g++ time and memory grow superlinearly with function
 size (ddsd 30k statements: 15 min, 8.5 GB; dpdd: out of memory); a naive split into functions compiles but runs 1.5–2× slower.
 The automateusz input is McMurchie–Davidson with naive symbolic derivatives (see that README).

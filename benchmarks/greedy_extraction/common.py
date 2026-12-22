@@ -3,7 +3,7 @@ matching, the check at a random point and the C++ writer.
 
 A monomial is a sorted tuple of (variable index, exponent); a polynomial ("expression") is a list of
 (Fraction coefficient, monomial). Variables 0 .. len(names) - 1 are the inputs; new variables get the next indices and
-are defined in `defs`: ("cube", x, y) for x * y, or ("expr", k) for the expression exprs[k]."""
+are defined in `defs`: ("cube", x, y) for x * y, ("scaled", c, x) for c * x, or ("expr", k) for exprs[k]."""
 import json
 import random
 from collections import defaultdict
@@ -118,19 +118,43 @@ def replace(e, occ, v, scale=1):
 
 
 def total_cost(exprs, defs):
-    return sum(expr_cost(e) for e in exprs) + sum(1 for d in defs.values() if d[0] == "cube")
+    return sum(expr_cost(e) for e in exprs) + sum(1 for d in defs.values() if d[0] != "expr")
+
+
+PRIME = (1 << 61) - 1
+
+
+def input_values(names, seed=1):
+    """random values of the inputs mod PRIME that respect be = 1 - al, de = 1 - ga, ip = 1 / p, iq = 1 / q"""
+    rnd = random.Random(seed)
+    value = {i: rnd.randrange(2, PRIME) for i in range(len(names))}
+    index = {n: i for i, n in enumerate(names)}
+    for x, y, f in (("be", "al", lambda a: 1 - a), ("de", "ga", lambda a: 1 - a),
+                    ("ip", "p", lambda a: pow(a, PRIME - 2, PRIME)), ("iq", "q", lambda a: pow(a, PRIME - 2, PRIME))):
+        if x in index and y in index:
+            value[index[x]] = f(value[index[y]]) % PRIME
+    return value
+
+
+def coefficient_value(c):
+    return c.numerator % PRIME * pow(c.denominator, PRIME - 2, PRIME) % PRIME
 
 
 def differing(names, original, exprs, defs, outputs):
-    """number of outputs (exprs[outputs[k]] against original[k]) that differ at a random point mod 2^61 - 1"""
-    prime = (1 << 61) - 1
-    rnd = random.Random(1)
-    value = {i: rnd.randrange(2, prime) for i in range(len(names))}
+    """number of outputs (exprs[outputs[k]] against original[k]) that differ at a random point mod 2^61 - 1
+    (with be = 1 - al, de = 1 - ga, ip = 1 / p, iq = 1 / q)"""
+    prime = PRIME
+    value = input_values(names)
 
     def var(v):
         if v not in value:
             d = defs[v]
-            value[v] = var(d[1]) * var(d[2]) % prime if d[0] == "cube" else ev(exprs[d[1]])
+            if d[0] == "cube":
+                value[v] = var(d[1]) * var(d[2]) % prime
+            elif d[0] == "scaled":
+                value[v] = coefficient_value(d[1]) * var(d[2]) % prime
+            else:
+                value[v] = ev(exprs[d[1]])
         return value[v]
 
     def ev(e):
@@ -178,7 +202,9 @@ def write_cpp(path, names, exprs, defs, outputs):
             return
         seen.add(v)
         d = defs[v]
-        for u in ([d[1], d[2]] if d[0] == "cube" else [u for c, m in exprs[d[1]] for u, _ in m]):
+        deps = {"cube": lambda: [d[1], d[2]], "scaled": lambda: [d[2]],
+                "expr": lambda: [u for c, m in exprs[d[1]] for u, _ in m]}[d[0]]()
+        for u in deps:
             visit(u)
         order.append(v)
 
@@ -193,7 +219,12 @@ def write_cpp(path, names, exprs, defs, outputs):
     lines += [f"    const double {n} = {rhs};" for n, rhs in defined.items()]
     for v in order:
         d = defs[v]
-        rhs = f"{name(d[1])} * {name(d[2])}" if d[0] == "cube" else esum(exprs[d[1]])
+        if d[0] == "cube":
+            rhs = f"{name(d[1])} * {name(d[2])}"
+        elif d[0] == "scaled":
+            rhs = f"{literal(d[1])} * {name(d[2])}"
+        else:
+            rhs = esum(exprs[d[1]])
         lines.append(f"    const double {name(v)} = {rhs};")
     lines += [f"    out[{i}] += {esum(exprs[k])};" for i, k in enumerate(outputs)]
     open(path, "w").write("\n".join(lines + ["}"]) + "\n")

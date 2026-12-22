@@ -98,6 +98,34 @@ knowing β = 1 − α and δ = 1 − γ (best rule with β, δ as independent in
 - **Output by output** reuses existing nodes 3400–3700 times, but the first outputs choose their intermediates without
   knowing the others, and the result depends a lot on the order (natural 8211, by size 7552 / 7706, reverse 6964).
 
+### Reusing existing nodes
+
+`--recognize` reduces every changed expression with the nodes that already exist before the next candidate is
+chosen: a sub-product of a term, or a pair of terms divided by their common monomial, whose value at three random
+points (with the identities β = 1 − α, δ = 1 − γ, ip = 1/p, iq = 1/q) is λ times an existing node, a constant or zero.
+`--lookahead N` tries the N best candidates and adds `--reuse-weight W` × what recognition saves right after each.
+`--scaled` adds candidates c·x (a coefficient times a variable). All on top of the best rule; "+ hessopt" as above.
+
+| Variant | Operations | + hessopt |
+|---|---|---|
+| best rule | 4 559 | **3 583** |
+| `--recognize` (sub-products of degree ≤ 3; ≤ 7 gives the same) | **4 277** | 3 620 |
+| `--recognize --scaled` | 4 245 | 4 157 |
+| `--scaled` | 5 037 | |
+| `--recognize --lookahead 5`, W = 1 / 3 | 4 296 / 4 296 | 3 628 / 3 628 |
+| `--recognize --lookahead 20`, W = 1 / 3 | 4 301 / 4 289 | 3 622 / 3 622 |
+
+Recognition replaces ~2100 sub-products and ~1250 pairs, but these are the duplicates that hessopt finds afterwards
+anyway (mostly through β = 1 − α and ip = 1/p): it does not lead to a different structure. One step of lookahead sees
+only such reuse, which is rare and taken a step later anyway, so it rarely changes the choice. c·x hides the
+coefficient multiplications from hessopt's canonical forms. Running hessopt with resubstitution again on its own
+output changes nothing (3845 → 3845 in the C++ count): resubstitution only rewires existing nodes and already repeats
+its passes until nothing is saved.
+
+Perfect powers: apart from (1 − α)² = β² and (1 − γ)² = δ² there are none, neither as factors of the outputs or of
+their F_m coefficients (exact factorization), nor as fragments g·Q² inside the coefficients (every pair of terms A, B
+tested for a term ±2√(AB)), nor as intermediate nodes λ·u^k of a sum node u (by value).
+
 ## Why the gap
 
 The generator's intermediates (E coefficients, R_tuv) pay off only after several levels of combining, so they are not
@@ -115,6 +143,7 @@ python $G/expand.py .                                               # outputs.js
 python $G/structure.py .                                            # factorization, ranks, independence (3 min)
 python $G/greedy.py outputs.json --group-weight 2 --phased --groups 3 --cpp best.ey.cpp   # 4559 (2 min)
 python $G/run_hessopt.py best.ey.cpp                                # hessopt on it
+python $G/greedy.py outputs.json --group-weight 2 --phased --groups 3 --recognize --max-sub-degree 3  # 4277 (4 min)
 python $G/greedy.py outputs.json                                    # plain rule: 6754 (4 min)
 python $G/collect_boys.py outputs.json coefficients.json && python $G/greedy.py coefficients.json \
     --group-weight 2 --phased --groups 3                            # 3393 + 6268
